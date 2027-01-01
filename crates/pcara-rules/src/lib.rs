@@ -14,6 +14,7 @@
 mod bounds;
 mod exposure;
 mod flow;
+mod indexing;
 mod pqc;
 mod risk;
 mod rust;

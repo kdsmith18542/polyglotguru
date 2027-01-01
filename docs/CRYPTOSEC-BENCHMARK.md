@@ -21,7 +21,7 @@ There are two corpora, and their results are never added together:
 | Class hits that point at the bug | 12 | 0 |
 | Broad-rule hits that point at the bug | n/a | 4 |
 | File hits | 24 | 25 |
-| Findings | 323 | 1,060 |
+| Findings | 322 | 1,050 |
 | Unmatched alarms | 17 | 63 |
 | Inventory items found | 12 of 12 | 16 of 20 |
 
@@ -91,11 +91,11 @@ names.
 | Project | Files analysed | Findings | Class hits | File hits | Unmatched alarms | Inventory |
 |---|---:|---:|---:|---:|---:|---:|
 | Zebra | 749 of 1,462 | 174 | 6 / 15 | 14 / 15 | 6 | 6 / 6 |
-| Lighthouse | 898 of 1,234 | 80 | 2 / 4 | 3 / 4 | 10 | 2 / 2 |
+| Lighthouse | 898 of 1,234 | 79 | 2 / 4 | 3 / 4 | 10 | 2 / 2 |
 | BDK wallet | 45 of 68 | 49 | 1 / 1 | 1 / 1 | 1 | 1 / 1 |
 | OpenZeppelin Contracts | 266 of 487 | 18 | 6 / 6 | 6 / 6 | 0 | 1 / 1 |
 | Consensus specs | 544 of 751 | 2 | n/a | n/a | 0 | 2 / 2 |
-| **Total** | | **323** | **15 / 26** | **24 / 26** | **17** | **12 / 12** |
+| **Total** | | **322** | **15 / 26** | **24 / 26** | **17** | **12 / 12** |
 
 Exposure: 5 of 10 exact, 7 of 10 in the right group.
 
@@ -104,7 +104,7 @@ Exposure: 5 of 10 exact, 7 of 10 in the right group.
 | Rule | Findings | Kind |
 |---|---:|---|
 | `PQC-INV-001` | 96 | inventory |
-| `RUST-PANIC-001` | 92 | robustness |
+| `RUST-PANIC-001` | 91 | robustness |
 | `RUST-ARITH-001` | 46 | arithmetic |
 | `RUST-UNSAFE-001` | 25 | inventory |
 | `RUST-NONDET-001` | 21 | determinism |
@@ -235,7 +235,7 @@ Projects and bugs are chosen by a fixed rule, recorded in the manifest's
 
 | Project | Files analysed | Findings | Class hits | Broad-rule hits | File hits | Unmatched alarms | Inventory |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Nimiq | 709 of 853 | 352 | 0 / 15 | 7 / 15 | 11 / 15 | 11 | 1 / 3 |
+| Nimiq | 709 of 853 | 349 | 0 / 15 | 7 / 15 | 11 / 15 | 11 | 1 / 3 |
 | Nervos CKB | 430 of 544 | 112 | 1 / 10 | 1 / 10 | 6 / 10 | 16 | 1 / 1 |
 | rust-libp2p | 440 of 649 | 98 | 0 / 5 | 1 / 5 | 1 / 5 | 32 | 4 / 4 |
 | CosmWasm | 223 of 473 | 152 | 0 / 5 | 1 / 5 | 4 / 5 | 0 | 2 / 2 |
@@ -245,15 +245,15 @@ Projects and bugs are chosen by a fixed rule, recorded in the manifest's
 | tBTC v2 | 388 of 635 | 112 | 0 / 2 | 0 / 2 | 0 / 2 | 2 | 1 / 1 |
 | Modular Account | 123 of 261 | 7 | 0 / 2 | 0 / 2 | 0 / 2 | 0 | 2 / 2 |
 | ENS v1 | 142 of 318 | 4 | 0 / 1 | 0 / 1 | 0 / 1 | 0 | 1 / 2 |
-| RISC Zero Ethereum | 146 of 261 | 26 | 0 / 1 | 0 / 1 | 0 / 1 | 0 | 0 / 1 |
+| RISC Zero Ethereum | 146 of 261 | 19 | 0 / 1 | 0 / 1 | 0 / 1 | 0 | 0 / 1 |
 | ENS v2 | 391 of 642 | 24 | 0 / 5 | 0 / 5 | 0 / 5 | 0 | 1 / 1 |
-| **Total** | | **1,060** | **1 / 52** | **10 / 52** | **25 / 52** | **63** | **16 / 20** |
+| **Total** | | **1,050** | **1 / 52** | **10 / 52** | **25 / 52** | **63** | **16 / 20** |
 
 ### Held-out findings by rule
 
 | Rule | Findings | Kind |
 |---|---:|---|
-| `RUST-PANIC-001` | 354 | robustness |
+| `RUST-PANIC-001` | 344 | robustness |
 | `PQC-INV-001` | 336 | inventory |
 | `RUST-ARITH-001` | 116 | arithmetic |
 | `RUST-UNSAFE-001` | 112 | inventory |

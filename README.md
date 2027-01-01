@@ -5,8 +5,9 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 PCARA (Polyglot Codebase Analyzer & Refactor Assistant) is the local analysis
-engine behind Polyglot.Guru. The product/UI migration to the Polyglot.Guru name
-is Phase 3 work; the engine and repository retain the PCARA name.
+engine behind Polyglot.Guru. The engine keeps the PCARA name, while the
+repository and product are named Polyglot.Guru
+(`github.com/kdsmith18542/polyglotguru`).
 
 > **Status (2026-12-24): G0, G1 and G2 passed; Phase 1 hardening, Phase 2
 > (P2-01…P2-13) and Phase 3 (P3-01…P3-06) are complete; release/legacy

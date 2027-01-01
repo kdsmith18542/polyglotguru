@@ -94,8 +94,8 @@ comment; Dependabot updates Actions and grouped Cargo dependencies weekly.
 | Job | What it checks |
 | --- | --- |
 | `rust` | Linux x64 full gate: fmt, clippy `-D warnings`, workspace tests, release build, `doctor`, `cargo install` smoke, scan/validate every fixture, CryptoSec audit/report/bundle/verify/gate/compare/sidecar flow, schema drift, workspace verify/inspect and benchmark thresholds |
-| `platform-tests` | Native `cargo test --workspace --locked` on Linux ARM64, macOS Intel, Apple silicon and Windows |
-| `package` | Builds the five release targets natively and runs `scripts/package_release.py`, uploading archives (`.tar.gz`/`.zip`) and per-archive `.sha256` artifacts (`pcara-dist-<target>`) |
+| `platform-tests` | Native `cargo test --workspace --locked` on Linux ARM64 (`ubuntu-24.04-arm`), macOS Intel (`macos-26-intel`), Apple silicon (`macos-15`) and Windows (`windows-latest`) |
+| `package` | Builds the five release targets natively on Linux x64/ARM64, macOS Intel/Apple silicon and Windows, then runs `scripts/package_release.py`, uploading archives (`.tar.gz`/`.zip`) and per-archive `.sha256` artifacts (`pcara-dist-<target>`) |
 | `cross-verify` | Downloads each CI-built archive, verifies its SHA-256, archive layout and members, then runs the packaged `pcara doctor --json` on that native platform |
 | `supply-chain` | `cargo audit` and `cargo deny check` (advisories, licenses, bans, sources) |
 | `coverage` | `cargo llvm-cov` LCOV collection with function/line/region thresholds; uploads `coverage-lcov` |

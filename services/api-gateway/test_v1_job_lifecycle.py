@@ -1,4 +1,4 @@
-"""Unit tests for V1-02 fan-out, aggregation, retry/DLQ and Redis rollback."""
+"""Unit tests for fan-out, aggregation, retry/DLQ and Redis rollback."""
 
 from __future__ import annotations
 

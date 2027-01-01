@@ -1,4 +1,4 @@
-//! Versioned external-process extension protocol for PCARA (Phase 3).
+//! Versioned external-process extension protocol for PCARA.
 //!
 //! Manifests and wire messages are validated against the published JSON
 //! Schemas before use. The process adapter runs a manifest entrypoint without a

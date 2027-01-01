@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recorded-fixture Python adapter used by the PCARA P3-02 conformance suite.
+"""Recorded-fixture Python adapter used by the extension conformance suite.
 
 It reads one protocol request JSON object from stdin and writes one protocol
 response JSON object to stdout. Diagnostics go to stderr. Behaviour is selected

@@ -1,20 +1,20 @@
-# Signing and verifying PCARA releases
+# Verifying and signing releases
 
-PCARA releases can carry one hybrid Ed25519 + ML-DSA-65 signature over
-`SHA256SUMS` (ADR-0030). Both halves must verify, so the signature stays sound
-if either algorithm is broken, including by a quantum computer. Every archive
-is covered through its line in `SHA256SUMS`.
+A PCARA release can carry one signature over its `SHA256SUMS` file, which
+covers every archive in the release. The signature is a hybrid of Ed25519 and
+ML-DSA-65: both halves must verify, so it holds if either algorithm is broken,
+including by a quantum computer. [ADR-0030](adr/ADR-0030-post-quantum-release-signing.md)
+has the format.
 
-No release key exists yet. Until the owner creates one and publishes it in
-[`release-keys/trusted.txt`](../release-keys/trusted.txt), releases carry
-checksums only.
+> **No release and no release key have been published yet.** Until a key is
+> listed in [`release-keys/trusted.txt`](../release-keys/trusted.txt), a release
+> carries checksums only.
 
 ## Verifying a download
 
 You need a `pcara` you already trust: one built from source
-(`cargo install --path crates/pcara-cli --locked` from a clone you checked),
-or an earlier release you verified. An unverified binary cannot vouch for
-itself.
+with `cargo install --path crates/pcara-cli --locked`, or an earlier release you
+verified. An unverified binary cannot vouch for itself.
 
 1. Download the archive for your platform, `SHA256SUMS` and
    `SHA256SUMS.sig.json` from the release page.
@@ -35,81 +35,60 @@ itself.
    Use the tag and archive name you downloaded. `--revoked-keys` can be left
    out while `revoked.txt` lists no keys.
 
-It succeeds only when the signer is a trusted, unrevoked key, both halves
-verify, the signature is for that tag, and the archive matches its checksum.
+The command succeeds only when the signer is trusted and not revoked, both
+halves verify, the signature is for that tag, and the archive matches its checksum.
 Do not install anything it refuses.
 
-## For the owner: the release key
+## Signing a release
 
-These steps are yours: nobody else, and no automation, should create, see or
-hold the release private key. Run them with a `pcara` you trust (see above):
-on an air-gapped machine, build it there from a checkout you trust with
-`cargo install --path crates/pcara-cli --locked`, or copy a verified binary
-there. Do not run keygen in CI or on a machine you do not trust.
+This part is for maintainers. Releases are signed offline: the private key
+never goes to CI or GitHub, and the release workflow does not check the
+signature.
 
-### Create it
+### Create the key
 
-On a computer you trust, preferably offline:
+On a computer you trust, preferably offline, with a `pcara` you trust:
 
 ```sh
 pcara cryptosec keygen --private-key pcara-release.key --public-key pcara-release.pub
 pcara cryptosec inspect-key --public-key pcara-release.pub
 ```
 
-`keygen` writes a hybrid Ed25519 + ML-DSA-65 key by default, refuses to
-overwrite existing files without `--force`, prints the key ID, and sets the
-private key to mode `0600` on Unix. On Windows the tool does not tighten file
-permissions, so create the key inside an encrypted vault or a folder restricted
-to your account, and do not leave it in a synced or shared directory.
-`inspect-key` prints the key ID; run it against the public file and record that
-ID for the release notes and polyglot.guru.
+`keygen` writes a hybrid key by default, will not overwrite a file without
+`--force`, and sets mode `0600` on Unix. On Windows it does not restrict the
+file, so create it in an encrypted vault or a folder only you can open.
+`inspect-key` prints the key ID.
 
-### Store it
+Keep the private key in a password manager or encrypted vault, with an offline
+backup stored separately. Never commit it, attach it to an issue or leave it
+unencrypted in cloud storage.
 
-Keep `pcara-release.key` in a password manager or an encrypted vault, with an
-offline backup (for example an encrypted USB key kept apart from the
-computer). Never commit it, attach it to an issue, paste it into a chat or
-store it unencrypted in cloud storage.
+To publish the public half, add it as one line in `release-keys/trusted.txt`
+through a pull request, and publish the key ID on polyglot.guru and in each
+release's notes.
 
-### Publish the public half
+### Sign and publish
 
-Add the contents of `pcara-release.pub` as one line in
-`release-keys/trusted.txt` by a pull request, and publish the key ID on
-polyglot.guru and in each release's notes, so downloaders can compare
-channels.
-
-### Sign a release
-
-Releases are signed offline (ADR-0030): the private key never goes to CI or
-GitHub. The release workflow does not check the signature, so verify it
-yourself before publishing.
-
-1. Merge the version bump and changelog to `main`, wait for CI to pass, then
-   run the manual release workflow with `-f publish=true` for the matching
-   `v<version>` tag (see [`development.md`](development.md)). It publishes
-   only the CI-built, cross-verified archives, writes the combined
-   `SHA256SUMS` and creates a draft release; pushing a tag alone does nothing.
-2. Download `SHA256SUMS` from the draft and run, on the computer that holds
-   the key:
+1. Create the draft release as described in
+   [development.md](development.md#releases).
+2. Download `SHA256SUMS` from the draft. On the computer that holds the key:
 
    ```sh
    pcara release sign SHA256SUMS --tag v0.3.0 \
      --signing-key pcara-release.key --output SHA256SUMS.sig.json
    pcara release verify SHA256SUMS --signature SHA256SUMS.sig.json \
-     --trusted-keys release-keys/trusted.txt
+     --trusted-keys release-keys/trusted.txt --tag v0.3.0
    ```
 
 3. Upload `SHA256SUMS.sig.json` to the draft, then publish it.
 
-### Rotate it
+### Rotate the key
 
-Create a new key the same way and add its public key to
-`release-keys/trusted.txt` next to the old one. Sign the next release with
-the new key. Then retire the old key: move it to `release-keys/revoked.txt`
-if it may have been exposed, or remove it from `trusted.txt` if not.
+Create a new key and list its public half in `trusted.txt` beside the old one.
+Sign the next release with the new key. Then remove the old key from
+`trusted.txt`, or move it to `revoked.txt` if it may have been exposed.
 
-### If it may be compromised
+### If the key may be compromised
 
-Add its key ID to `release-keys/revoked.txt` at once, publish the revocation
-everywhere the key was published, create a new key, and re-sign current
-releases with it.
+Add its key ID to `release-keys/revoked.txt` at once and announce it wherever
+the key was published. Create a new key and sign the current releases again.

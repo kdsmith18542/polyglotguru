@@ -49,7 +49,7 @@ pub const WORKER_RESULT_SIDECAR_KIND: &str = "worker-result-json";
 pub const AI_REVIEW_SIDECAR_FILE: &str = "ai-review.json";
 /// Artifact kind of an attached AI review sidecar.
 pub const AI_REVIEW_SIDECAR_KIND: &str = "ai-review-json";
-/// Canonical file name of an attached economic-inputs sidecar (Phase 7).
+/// Canonical file name of an attached economic-inputs sidecar.
 pub const ECONOMIC_INPUTS_SIDECAR_FILE: &str = "economic-inputs.json";
 /// Artifact kind of an attached economic-inputs sidecar.
 pub const ECONOMIC_INPUTS_SIDECAR_KIND: &str = "economic-inputs-json";

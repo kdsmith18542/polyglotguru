@@ -1,7 +1,6 @@
 # polyforge-polyglot fixture
 
-Synthetic polyglot workspace for the passive `pcara polyforge` first vertical
-slice. It contains Rust (`crates/core`, `crates/api`), Node (`apps/web`), Python
+Synthetic polyglot workspace for `pcara polyforge`. It contains Rust (`crates/core`, `crates/api`), Node (`apps/web`), Python
 (`services/worker`) and Go (`tools/cli`) manifests plus root `Forge.toml`
 workspace/tasks settings. Nothing is built, installed or executed.
 

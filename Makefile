@@ -18,7 +18,7 @@ help:
 	@echo "  db-shell    - Connect to PostgreSQL"
 	@echo "  api-logs    - Show API Gateway logs"
 	@echo "  status      - Show service status"
-	@echo "Phase 1 Rust engine:"
+	@echo "Rust engine:"
 	@echo "  rust-build  - Build the Cargo workspace"
 	@echo "  rust-test   - Run workspace tests and golden fixtures"
 	@echo "  rust-fmt    - Check formatting"
@@ -74,7 +74,7 @@ status:
 	@echo "====================="
 	@docker-compose -f docker-compose.dev.yml --profile legacy ps
 
-# Phase 1 Rust engine
+# Rust engine
 rust-build:
 	cargo build --workspace --locked
 

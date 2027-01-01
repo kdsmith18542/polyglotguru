@@ -8,8 +8,9 @@ use pcara_semantic::{
 use tree_sitter::Node;
 
 use crate::common::{
-    collect_parse_issues, make_dependency, make_symbol, module_name, parse_status, qualify,
-    range_of, reference_id, signature_of, slice_text, source_text, text_of, unquote, MAX_AST_DEPTH,
+    collect_parse_issues, make_dependency, make_symbol, module_name, module_short_name,
+    parse_status, qualify, range_of, reference_id, signature_of, slice_text, source_text, text_of,
+    unquote, MAX_AST_DEPTH,
 };
 use pcara_language::ParseOutput;
 
@@ -50,11 +51,7 @@ impl Parser for TypeScriptParser {
 
         let file_id = stable_id("file", &[file.path]);
         let module = module_name(file.path);
-        let module_short = module
-            .rsplit('.')
-            .next()
-            .unwrap_or(module.as_str())
-            .to_string();
+        let module_short = module_short_name(file.path, &module);
         let module_symbol = make_symbol(
             file.path,
             &file_id,
@@ -793,6 +790,9 @@ fn push_import(
     node: Node<'_>,
     bindings: Vec<ImportBinding>,
 ) {
+    if target.is_empty() {
+        return;
+    }
     let key = (target.to_string(), node.start_byte());
     if !context.seen_imports.insert(key) {
         return;
@@ -982,6 +982,19 @@ mod tests {
             language: &TYPESCRIPT,
             content: source.as_bytes(),
         })
+    }
+
+    #[test]
+    fn imports_without_a_target_are_skipped() {
+        let output = parse(
+            "import '';\nimport x from \"\";\nexport * from '';\nrequire('');\nimport y from './y';\n",
+        );
+        let targets: Vec<&str> = output
+            .imports
+            .iter()
+            .map(|import| import.target.as_str())
+            .collect();
+        assert_eq!(targets, ["./y"]);
     }
 
     #[test]

@@ -305,6 +305,46 @@ fn output_must_not_be_the_scan_root() {
 }
 
 #[test]
+fn check_finishes_on_unusual_file_names_and_empty_imports() {
+    let temp = tempfile::tempdir().expect("temp dir");
+    let repo = temp.path().join("repo");
+    std::fs::create_dir(&repo).expect("create repo");
+    for (name, source) in [
+        ("service.test..ts", "import '';\nexport const a = 1;\n"),
+        ("view...tsx", "export const b = 1;\n"),
+        ("tool..py", "def run():\n    pass\n"),
+        ("node..rs", "pub fn run() {}\n"),
+        ("Vault..sol", "contract Vault {}\n"),
+    ] {
+        std::fs::write(repo.join(name), source).expect("write source");
+    }
+    let output = temp.path().join("out");
+    let result = pcara()
+        .arg("check")
+        .arg(&repo)
+        .arg("--output")
+        .arg(&output)
+        .output()
+        .expect("run check");
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let snapshot = read_json(&output.join("snapshot.json"));
+    let mut modules: Vec<&str> = snapshot["symbols"]
+        .as_array()
+        .expect("symbols")
+        .iter()
+        .filter(|symbol| symbol["kind"] == "module")
+        .map(|symbol| symbol["name"].as_str().expect("name"))
+        .collect();
+    modules.sort_unstable();
+    assert_eq!(modules, ["Vault", "node", "test", "tool", "view"]);
+    assert!(output.join("findings.json").is_file());
+}
+
+#[test]
 fn scan_refuses_non_empty_output_without_force() {
     let temp = tempfile::tempdir().expect("temp dir");
     let output = temp.path().join("out");

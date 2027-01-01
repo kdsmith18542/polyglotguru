@@ -8,9 +8,9 @@ use pcara_semantic::{
 use tree_sitter::Node;
 
 use crate::common::{
-    collect_parse_issues, compact, make_dependency, make_symbol, module_name, parse_status,
-    parser_name, parser_version, qualify, range_of, reference_id, signature_of, slice_text,
-    source_text, text_of, MAX_AST_DEPTH,
+    collect_parse_issues, compact, make_dependency, make_symbol, module_name, module_short_name,
+    parse_status, parser_name, parser_version, qualify, range_of, reference_id, signature_of,
+    slice_text, source_text, text_of, MAX_AST_DEPTH,
 };
 
 const LANGUAGE: &str = "rust";
@@ -51,11 +51,7 @@ impl Parser for RustParser {
 
         let file_id = stable_id("file", &[file.path]);
         let module = module_name(file.path);
-        let module_short = module
-            .rsplit('.')
-            .next()
-            .unwrap_or(module.as_str())
-            .to_string();
+        let module_short = module_short_name(file.path, &module);
         let module_symbol = make_symbol(
             file.path,
             &file_id,

@@ -1,52 +1,49 @@
 # Contributing to PCARA
 
-## Before changing code
+Thanks for helping. Open an issue first for anything larger than a small fix,
+so the approach can be agreed before you write it.
 
-1. Read the specification pack in `../docs/` (start with `README.md` and
-   `01-MASTER-SPECIFICATION.md`) and the implementation ADRs in `docs/adr/`.
-2. Check `docs/REMAINING-WORK-AUDIT.md` and the latest execution status in
-   `docs/P1-P2-EXECUTION-STATUS.md`.
-3. Keep product boundaries intact: PCARA is the general repository
-   intelligence engine; do not add CryptoSec exploit logic or PolyForge build
-   orchestration to core crates.
-4. Never execute untrusted repository code in analysis paths. Extensions or
-   future task workers use versioned contracts and isolated profiles.
+## Ground rules
+
+- **Analysis is passive.** Scan, check and audit paths must never execute
+  repository code, build scripts, package hooks or tests. The only execution
+  path is the opt-in gVisor worker
+  ([ADR-0027](docs/adr/ADR-0027-cryptosec-sandboxed-worker-policy.md)).
+- **Keep the core general.** CryptoSec and PolyForge are optional modules; the
+  core crates must not depend on them.
+- **Keep evidence.** Every graph edge, cross-language link and finding records
+  where it came from and how certain it is.
 
 ## Build and test
 
-Run Cargo commands under the shared compile lock on this host (see
-`../AGENTS.md`):
-
 ```sh
-flock -w 7200 /tmp/opencode/compile.lock cargo fmt --all -- --check
-flock -w 7200 /tmp/opencode/compile.lock cargo clippy --workspace --all-targets --locked -- -D warnings
-flock -w 7200 /tmp/opencode/compile.lock cargo test --workspace --locked
-flock -w 7200 /tmp/opencode/compile.lock cargo build --release --locked -p pcara-cli
-cargo run --quiet --locked -p pcara-cli -- doctor
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
 ```
 
-CI runs the same checks plus all fixture scans/validations, schema export drift
-checks and workspace verification. Do not commit generated outputs, `target/`,
-`data/repos/`, `.env`, `.pcara/` or `pcara-out/`.
+CI also scans and validates the fixtures, checks the published schemas for
+drift, enforces coverage floors and audits dependencies. The full list and the
+local equivalents are in [docs/development.md](docs/development.md).
 
-## Contract changes
+Do not commit generated output, `target/`, `data/repos/`, `.env`, `.pcara/` or
+`pcara-out/`.
 
-- Snapshot/graph schema changes require an ADR or migration note and updated
-  golden fixtures (`docs/SNAPSHOT-0.2-MIGRATION.md` is the current note).
-- Update golden expectations intentionally with
-  `UPDATE_GOLDEN=1 cargo test -p pcara-cli --test golden` only after reviewing
-  the diff.
-- Every graph edge and bridge must retain evidence and resolution/state.
-- Update `CHANGELOG.md`, `THIRD_PARTY.md`/`sbom.cdx.json` when dependencies
-  change, and the relevant status/test-matrix docs.
+## Changing schemas or output
 
-## Legacy v1 changes
+- A snapshot, graph or contract schema change needs a decision record in
+  `docs/adr/` or a migration note, plus updated fixtures.
+- Update golden files only after reviewing the difference:
+  `UPDATE_GOLDEN=1 cargo test -p pcara-cli --test golden`.
+- When dependencies change, run `python3 scripts/generate_sbom.py` to refresh
+  `THIRD_PARTY.md` and `sbom.cdx.json`.
 
-Only make migration-safety fixes (documented in `docs/REMAINING-WORK-AUDIT.md`
-§7). Keep v1 Compose behind the `legacy` profile and preserve its baseline
-behavior unless a test covers the fix.
+## Pull requests
 
-## Reporting
+- Add or update tests for the behavior you change.
+- Add a line to `CHANGELOG.md` for anything a user would notice.
+- Say which checks you ran and which you could not.
 
-Use `SECURITY.md` for vulnerabilities. Be explicit about skipped checks,
-known limitations and any test not run.
+The legacy v1 application (`services/`, `frontend/`) takes only security and
+migration fixes. Report vulnerabilities through [SECURITY.md](SECURITY.md), not
+in an issue.

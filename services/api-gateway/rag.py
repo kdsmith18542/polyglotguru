@@ -4,8 +4,8 @@ The v1 implementation previously loaded a local embedding model and called a
 hard-coded Gemini model on every request without a provider abstraction,
 egress policy or request record. That behavior is intentionally removed from
 the legacy compatibility path. No model dependency is imported here and no
-source or query data leaves the process. AI access must go through the
-provider/egress layer defined by ADR-008 and docs/06 §11.1 in Phase 3.
+source or query data leaves the process. AI features belong to the Rust engine,
+described in docs/AI-PROVIDERS.md.
 """
 
 

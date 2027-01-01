@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce the PCARA gate G2 real-repository bridge corpus.
+"""Reproduce the accuracy results for cross-language links.
 
 The open-source repositories below are pinned to audited commits. The
 expected bridge sets are manually reviewed ground truth from those commits

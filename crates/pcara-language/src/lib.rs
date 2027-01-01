@@ -11,7 +11,7 @@ use pcara_semantic::{
 };
 use serde::{Deserialize, Serialize};
 
-/// A language known to the Phase 1 engine.
+/// A language known to the engine.
 #[derive(Clone, Copy, Debug)]
 pub struct LanguageDefinition {
     pub id: &'static str,

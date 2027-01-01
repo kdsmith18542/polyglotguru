@@ -237,7 +237,7 @@ async def get_analysis_status(
 
 # RAG endpoint — explicitly disabled in the legacy stack.
 # No embedding model is loaded on the request path and no source/query text is
-# sent to an external provider. See docs/REMAINING-WORK-AUDIT.md V1-04.
+# sent to an external provider. See docs/LEGACY-V1.md.
 @app.post("/rag/query")
 async def rag_query(
     query_data: RAGQuery,

@@ -352,6 +352,9 @@ impl UiServer {
         while !shutdown.load(Ordering::SeqCst) {
             match self.listener.accept() {
                 Ok((stream, _peer)) => {
+                    // On macOS accepted sockets can inherit O_NONBLOCK from the
+                    // polling listener; force request handling back to blocking.
+                    let _ = stream.set_nonblocking(false);
                     let _ = handle_connection(stream, &state);
                 }
                 Err(error) if error.kind() == ErrorKind::WouldBlock => {

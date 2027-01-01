@@ -527,23 +527,36 @@ pub fn glob_matches(pattern: &str, path: &str) -> bool {
         .split('/')
         .filter(|s| !s.is_empty() && *s != ".")
         .collect();
-    fn matches(pat: &[&str], path: &[&str]) -> bool {
-        match (pat.first(), path.first()) {
-            (None, None) => true,
-            (Some(&"**"), _) => {
-                if matches(&pat[1..], path) {
-                    return true;
-                }
-                !path.is_empty() && matches(pat, &path[1..])
-            }
-            (Some(p), Some(s)) if wildcard_segment(p, s) => matches(&pat[1..], &path[1..]),
-            _ => false,
-        }
-    }
     if pattern_segments.is_empty() {
         return false;
     }
-    matches(&pattern_segments, &path_segments)
+    // Patterns come from the inspected repository, so only the last `**` is ever
+    // retried. Trying every split for each `**` would take exponential time.
+    let (mut at, mut seen) = (0, 0);
+    let mut retry = None;
+    while seen < path_segments.len() {
+        match pattern_segments.get(at) {
+            Some(&"**") => {
+                at += 1;
+                retry = Some((at, seen));
+            }
+            Some(segment) if wildcard_segment(segment, path_segments[seen]) => {
+                at += 1;
+                seen += 1;
+            }
+            _ => {
+                let Some((after_star, taken)) = retry else {
+                    return false;
+                };
+                at = after_star;
+                seen = taken + 1;
+                retry = Some((after_star, seen));
+            }
+        }
+    }
+    pattern_segments[at..]
+        .iter()
+        .all(|segment| *segment == "**")
 }
 
 fn path_selected(config: &WorkspaceConfig, rel_dir: &str) -> bool {

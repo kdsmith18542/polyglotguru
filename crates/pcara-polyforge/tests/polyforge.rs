@@ -1766,3 +1766,61 @@ fn strict_reproducibility_preflight_checks_tools_and_ecosystem_lockfiles() {
     let rust_complete = load_workspace(temp.path()).expect("rust workspace with lock");
     assert!(strict_reproducibility_issues(&rust_complete).is_empty());
 }
+
+/// The plain definition of a `**` match: correct, but exponential.
+fn slow_glob(pattern: &[&str], path: &[&str]) -> bool {
+    match (pattern.split_first(), path.split_first()) {
+        (None, None) => true,
+        (Some((&"**", rest)), _) => {
+            slow_glob(rest, path) || (!path.is_empty() && slow_glob(pattern, &path[1..]))
+        }
+        (Some((first, rest)), Some((name, others))) => {
+            (*first == "*" || first == name) && slow_glob(rest, others)
+        }
+        _ => false,
+    }
+}
+
+/// Every list of up to `longest` segments taken from `choices`.
+fn segment_lists<'a>(choices: &[&'a str], longest: usize) -> Vec<Vec<&'a str>> {
+    let mut all = vec![Vec::new()];
+    let mut from = 0;
+    for _ in 0..longest {
+        let until = all.len();
+        for index in from..until {
+            for choice in choices {
+                let mut next = all[index].clone();
+                next.push(*choice);
+                all.push(next);
+            }
+        }
+        from = until;
+    }
+    all
+}
+
+#[test]
+fn glob_matches_agrees_with_the_plain_definition() {
+    let paths = segment_lists(&["a", "b"], 5);
+    for pattern in segment_lists(&["a", "b", "*", "**"], 5) {
+        // An empty pattern selects nothing, not even the root.
+        if pattern.is_empty() {
+            continue;
+        }
+        for path in &paths {
+            assert_eq!(
+                glob_matches(&pattern.join("/"), &path.join("/")),
+                slow_glob(&pattern, path),
+                "{pattern:?} against {path:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn many_double_stars_do_not_hang() {
+    // Trying every split here would take longer than the test run.
+    let path = vec!["a"; 200].join("/");
+    assert!(!glob_matches(&format!("{}b", "**/a/".repeat(40)), &path));
+    assert!(glob_matches(&format!("{}**", "**/a/".repeat(40)), &path));
+}

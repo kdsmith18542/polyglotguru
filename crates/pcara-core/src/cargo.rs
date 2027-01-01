@@ -391,13 +391,33 @@ fn glob_match(pattern: &str, path: &str) -> bool {
             .all(|(pattern, segment)| segment_match(pattern.as_bytes(), segment.as_bytes()))
 }
 
+/// Patterns come from the scanned repository, so only the last `*` is ever
+/// retried: the work stays within pattern length times text length.
 fn segment_match(pattern: &[u8], text: &[u8]) -> bool {
-    match pattern.split_first() {
-        None => text.is_empty(),
-        Some((b'*', rest)) => (0..=text.len()).any(|skip| segment_match(rest, &text[skip..])),
-        Some((b'?', rest)) => !text.is_empty() && segment_match(rest, &text[1..]),
-        Some((byte, rest)) => text.first() == Some(byte) && segment_match(rest, &text[1..]),
+    let (mut at, mut seen) = (0, 0);
+    // Where to resume after the last `*`, and how much text it has taken.
+    let mut retry = None;
+    while seen < text.len() {
+        match pattern.get(at) {
+            Some(b'*') => {
+                at += 1;
+                retry = Some((at, seen));
+            }
+            Some(byte) if *byte == b'?' || *byte == text[seen] => {
+                at += 1;
+                seen += 1;
+            }
+            _ => {
+                let Some((after_star, taken)) = retry else {
+                    return false;
+                };
+                at = after_star;
+                seen = taken + 1;
+                retry = Some((after_star, seen));
+            }
+        }
     }
+    pattern[at..].iter().all(|byte| *byte == b'*')
 }
 
 #[cfg(test)]
@@ -420,5 +440,63 @@ mod tests {
         assert!(glob_match("crates/pcara-*", "crates/pcara-core"));
         assert!(!glob_match("tools/*", "crates/core"));
         assert!(glob_match("app", "app"));
+    }
+
+    /// The plain definition of a match: correct, but exponential.
+    fn slow_match(pattern: &[u8], text: &[u8]) -> bool {
+        match pattern.split_first() {
+            None => text.is_empty(),
+            Some((b'*', rest)) => (0..=text.len()).any(|skip| slow_match(rest, &text[skip..])),
+            Some((b'?', rest)) => !text.is_empty() && slow_match(rest, &text[1..]),
+            Some((byte, rest)) => text.first() == Some(byte) && slow_match(rest, &text[1..]),
+        }
+    }
+
+    /// Every string over `alphabet` of up to `longest` bytes.
+    fn strings(alphabet: &[u8], longest: usize) -> Vec<Vec<u8>> {
+        let mut all = vec![Vec::new()];
+        let mut from = 0;
+        for _ in 0..longest {
+            let until = all.len();
+            for index in from..until {
+                for byte in alphabet {
+                    let mut next = all[index].clone();
+                    next.push(*byte);
+                    all.push(next);
+                }
+            }
+            from = until;
+        }
+        all
+    }
+
+    #[test]
+    fn segment_match_agrees_with_the_plain_definition() {
+        let texts = strings(b"ab*", 4);
+        for pattern in strings(b"ab*?", 5) {
+            for text in &texts {
+                assert_eq!(
+                    segment_match(&pattern, text),
+                    slow_match(&pattern, text),
+                    "{:?} against {:?}",
+                    String::from_utf8_lossy(&pattern),
+                    String::from_utf8_lossy(text)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn many_wildcards_in_a_member_pattern_do_not_hang() {
+        // Trying every split here would take longer than the test run.
+        let name = "a".repeat(200);
+        assert!(!glob_match(
+            &format!("crates/{}b", "*a".repeat(40)),
+            &format!("crates/{name}")
+        ));
+        assert!(glob_match(
+            &format!("crates/{}*", "*a".repeat(40)),
+            &format!("crates/{name}")
+        ));
     }
 }

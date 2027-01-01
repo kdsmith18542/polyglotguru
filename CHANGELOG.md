@@ -30,6 +30,8 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
 
 - `pcara check`, with findings as JSON and SARIF, a coverage report and
   `--fail-on`.
+- `pcara timeline` (experimental), which charts the findings each Git commit
+  added, cleared or carried.
 - Rust rules for unsafe code, secrets in debug output, unchecked amount
   arithmetic, panics on untrusted input, nondeterminism in consensus code,
   unbounded queues (`RUST-UNBOUNDED-001`) and signed data stored before
@@ -46,7 +48,8 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
 - A post-quantum cryptography inventory (`PQC-INV-001`) with an exposure tier
   for each use.
 - The Rust rules skip test helpers, metrics, constants, checked amount types,
-  full-range slices and the node's own database, so they raise fewer false
+  full-range slices, indexes behind a length check, `serde_json` lookups,
+  redacted key types and the node's own database, so they raise fewer false
   alarms.
 
 **CryptoSec**

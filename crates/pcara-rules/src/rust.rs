@@ -352,7 +352,74 @@ fn secret_words(name: &str) -> bool {
         || name == "Keypair"
 }
 
+/// `token_env: String` holds the name of an environment variable.
+fn names_a_variable(field: &str) -> bool {
+    words(field).last().is_some_and(|word| word == "env")
+}
+
+/// The field types of a struct, or of every variant of an enum.
+fn member_types<'t>(node: Node<'t>) -> Vec<Node<'t>> {
+    let mut types = Vec::new();
+    walk(node, |child, _| {
+        if matches!(
+            child.kind(),
+            "field_declaration" | "ordered_field_declaration_list"
+        ) {
+            let mut cursor = child.walk();
+            types.extend(child.children_by_field_name("type", &mut cursor));
+        }
+        true
+    });
+    types
+}
+
+/// Types whose Debug output is known to leave the secret out: those with a
+/// hand-written Debug in this file, and ed25519-dalek's `SigningKey`.
+fn redacting_types(root: Node<'_>, source: &str) -> BTreeSet<String> {
+    let mut types = BTreeSet::new();
+    walk(root, |node, _| {
+        match node.kind() {
+            "impl_item" => {
+                if let (Some(implemented), Some(target)) = (
+                    node.child_by_field_name("trait"),
+                    node.child_by_field_name("type"),
+                ) {
+                    if text(implemented, source).rsplit("::").next() == Some("Debug") {
+                        types.insert(text(target, source).to_string());
+                    }
+                }
+            }
+            "use_declaration" => {
+                let import = text(node, source);
+                if import.contains("ed25519_dalek::")
+                    && !import.contains("SigningKey as")
+                    && identifiers(node, source).contains(&"SigningKey")
+                {
+                    types.insert("SigningKey".to_string());
+                }
+            }
+            _ => {}
+        }
+        true
+    });
+    types
+}
+
+fn redacts(field_type: &str, redacting: &BTreeSet<String>) -> bool {
+    let mut inner = field_type.trim();
+    for wrapper in ["Box<", "Arc<", "Rc<", "Option<"] {
+        if let Some(stripped) = inner
+            .strip_prefix(wrapper)
+            .and_then(|rest| rest.strip_suffix('>'))
+        {
+            inner = stripped;
+        }
+    }
+    redacting.contains(inner)
+}
+
 fn secret_debug(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
+    let redacting = redacting_types(root, source);
     walk(root, |node, _| {
         if !matches!(node.kind(), "struct_item" | "enum_item") {
             return true;
@@ -366,7 +433,16 @@ fn secret_debug(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
         }
         let name = text(name_node, source);
         let mut reasons: Vec<String> = Vec::new();
-        if secret_words(name) {
+        // A name alone is no reason when every member is known to be safe.
+        let members = member_types(node);
+        let safe = members
+            .iter()
+            .any(|member| redacts(text(*member, source), &redacting))
+            && members.iter().all(|member| {
+                let member = text(*member, source);
+                redacts(member, &redacting) || holds_no_secret(member)
+            });
+        if secret_words(name) && !safe {
             reasons.push(format!("its name `{name}`"));
         }
         walk(node, |child, _| {
@@ -379,7 +455,10 @@ fn secret_debug(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
                     .child_by_field_name("type")
                     .map(|field_type| text(field_type, source))
                     .unwrap_or_default();
-                if !holds_no_secret(field_type) && (secret_words(field) || secret_words(field_type))
+                let named = secret_words(field) && !names_a_variable(field);
+                if !holds_no_secret(field_type)
+                    && !redacts(field_type, &redacting)
+                    && (named || secret_words(field_type))
                 {
                     reasons.push(format!("field `{field}: {field_type}`"));
                 }
@@ -695,7 +774,10 @@ fn panic_on_input(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
                         }
                     }
                 }
-                "index_expression" if !index_in_bounds(node, function, source) => {
+                "index_expression"
+                    if !index_in_bounds(node, function, source)
+                        && !crate::indexing::cannot_panic(node, function, source) =>
+                {
                     if let Some((name, origin)) = tainted_name(node, source, &tainted) {
                         push_panic(
                             hits,
@@ -764,24 +846,10 @@ fn index_in_bounds(node: Node<'_>, function: Node<'_>, source: &str) -> bool {
     if index == ".." {
         return true;
     }
-    let mut highest = None;
-    for part in index.split("..") {
-        let part = part.trim_start_matches('=');
-        if part.is_empty() {
-            continue;
-        }
-        let Ok(value) = part.parse::<usize>() else {
-            return false;
-        };
-        let needed = if index.contains("..") && !index.contains("..=") {
-            value
-        } else {
-            value + 1
-        };
-        highest = highest.max(Some(needed));
-    }
-    let (Some(highest), Some(parameters)) = (highest, function.child_by_field_name("parameters"))
-    else {
+    let (Some(highest), Some(parameters)) = (
+        crate::indexing::needed_length(&index),
+        function.child_by_field_name("parameters"),
+    ) else {
         return false;
     };
     let mut cursor = parameters.walk();
@@ -1345,5 +1413,72 @@ mod tests {
         assert_eq!(counts("src/config.rs", SECRET, &quiet), [0; 2]);
         let loud = ["#[derive(Debug)] struct C { password: Option<String>, seed: [u8; 32] }"];
         assert_eq!(counts("src/config.rs", SECRET, &loud), [1]);
+    }
+
+    #[test]
+    fn json_lookups_are_quiet_but_maps_and_toml_are_not() {
+        let quiet = [
+            "use serde_json::Value;\nfn f(bytes: &[u8]) -> R { let value: Value = serde_json::from_slice(bytes)?; let part = &value[\"a\"]; part[\"b\"][0].as_str(); }",
+            "fn f(message: &serde_json::Value) { g(&message[\"id\"]); }",
+            "use serde_json::{json, Value};\nfn f(request: &Value) { request[\"id\"].as_str(); }",
+        ];
+        assert_eq!(counts("src/net.rs", PANIC, &quiet), [0; 3]);
+        let loud = [
+            "use serde_json::Value;\nfn f(message: HashMap<String, Value>) { g(&message[\"id\"]); }",
+            "use toml::Value;\nfn f(message: &Value) { g(&message[\"id\"]); }",
+            "use serde_json::Value as Json;\nuse toml::Value;\nfn f(message: &Value) { g(&message[\"id\"]); }",
+            "use serde_json::Value;\nfn f(mut message: Value) { message[\"id\"] = x; }",
+            "use serde_json::Value;\nfn f(message: &mut Value) { message[\"id\"] = x; }",
+            "use serde_json::Value;\nfn f(message: &Value) { each(|message| message[\"id\"]); }",
+            "use serde_json::Value;\nfn f(message: &Value) { let message = headers(message); g(&message[\"id\"]); }",
+        ];
+        assert_eq!(counts("src/net.rs", PANIC, &loud), [1; 7]);
+    }
+
+    #[test]
+    fn indexes_behind_a_length_check_are_quiet() {
+        let quiet = [
+            "fn f(data: &[u8]) -> bool { data.len() < 3 || data[0] == 1 || data[2] == 1 }",
+            "fn f(data: &[u8]) -> bool { !data.is_empty() && g(&data[1..]) }",
+            "fn f(data: &[u8]) -> bool { data.first() == Some(b) && g(&data[1..]) }",
+            "fn f(data: &[u8]) -> u8 { if data.len() != 4 || other { return 0; } data[3] }",
+            "fn f(data: &[u8]) -> u8 { if 2 <= data.len() { data[1] } else { 0 } }",
+            "fn f(data: &[u8]) -> u8 { if data.is_empty() { 0 } else { data[0] } }",
+            "fn f(data: &[u8], n: usize) { g(&data[..n.min(data.len())]); g(&data[data.len().min(n)..]); }",
+        ];
+        assert_eq!(counts("src/net.rs", PANIC, &quiet), [0; 7]);
+        let loud = [
+            "fn f(data: &[u8]) -> bool { data.len() < 3 || data[3] == 1 }",
+            "fn f(data: &[u8]) -> bool { data.len() < 3 && data[0] == 1 }",
+            "fn f(data: &[u8]) -> bool { data[0] == 1 || data.len() < 3 }",
+            "fn f(data: &[u8]) -> u8 { if data.len() != 4 && other { return 0; } data[3] }",
+            "fn f(data: &[u8]) -> u8 { if data.is_empty() { warn(); } data[0] }",
+            "fn f(data: &[u8]) -> u8 { if data.is_empty() { return 0; } let data = rest(data); data[0] }",
+            "fn f(mut data: Vec<u8>) -> u8 { if data.is_empty() { return 0; } data.clear(); data[0] }",
+            "fn f(data: &mut Vec<u8>) -> u8 { if data.is_empty() { return 0; } data.clear(); data[0] }",
+            "fn f(data: &[u8]) -> u8 { if other.is_empty() { return 0; } data[0] }",
+            // Text can be cut inside a character, whatever its length.
+            "fn f(data: &str) { if data.is_empty() { return; } g(&data[1..]); }",
+            "fn f(data: &str, n: usize) { g(&data[..n.min(data.len())]); }",
+            "fn f(data: &[u8], n: usize) { g(&data[..1 + n.min(data.len())]); }",
+            "fn f(data: &[u8], n: usize) { g(&data[..n.min(other.len())]); }",
+        ];
+        assert_eq!(counts("src/net.rs", PANIC, &loud), [1; 13]);
+    }
+
+    #[test]
+    fn variable_names_and_redacting_members_are_not_secrets() {
+        let quiet = [
+            "#[derive(Debug)] struct C { token_env: Option<String>, secret_key_env: Option<String> }",
+            "use ed25519_dalek::{Signer, SigningKey};\n#[derive(Debug)] enum BundleSigningKey { One(SigningKey), Two(Box<HybridSigningKey>) }\nimpl std::fmt::Debug for HybridSigningKey {}",
+        ];
+        assert_eq!(counts("src/key.rs", SECRET, &quiet), [0; 2]);
+        let loud = [
+            "#[derive(Debug)] struct C { secret_key: Option<String>, env: String }",
+            "#[derive(Debug)] enum BundleSigningKey { One(SigningKey) }",
+            "use ed25519_dalek::SigningKey;\n#[derive(Debug)] enum BundleSigningKey { One(SigningKey), Raw([u8; 32]) }",
+            "use ed25519_dalek::SigningKey;\n#[derive(Debug)] struct Keys { signing_key: SigningKey, seed: [u8; 32] }",
+        ];
+        assert_eq!(counts("src/key.rs", SECRET, &loud), [1; 4]);
     }
 }

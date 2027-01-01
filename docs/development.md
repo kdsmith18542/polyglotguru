@@ -20,7 +20,7 @@ material behind the `legacy` Compose profile.
 
 `Cargo.toml` defines the 15 workspace crates at version `0.1.0` (schema
 `0.2.0`); `rust-toolchain.toml` pins Rust `1.100.1`, and `Cargo.toml` declares
-MSRV `1.90`. The repository is public and the default branch is `main`.
+MSRV `1.90`.
 
 ## Prerequisites
 

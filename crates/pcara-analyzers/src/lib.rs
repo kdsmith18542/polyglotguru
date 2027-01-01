@@ -1,4 +1,4 @@
-//! First-party analyzer ports behind the Phase 3 normalized finding contract.
+//! First-party analyzer ports behind the normalized finding contract.
 //!
 //! `python_v1` ports the passive legacy v1 Python analyzer's analysis types
 //! (`syntax_analysis`, `dependency_analysis`, `complexity_analysis`,

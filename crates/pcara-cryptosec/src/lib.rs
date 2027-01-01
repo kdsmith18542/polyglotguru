@@ -265,7 +265,7 @@ pub struct AuditProduct {
     /// built with an AI review (ADR-0028).
     pub ai_review_json: Option<String>,
     /// Canonical `economic-inputs.json` sidecar bytes to write when the audit
-    /// was built with operator-supplied economic assumptions (Phase 7).
+    /// was built with operator-supplied economic assumptions.
     pub economic_inputs_json: Option<String>,
 }
 
@@ -286,7 +286,7 @@ pub struct AuditOptions {
     /// `ai-review.json` sidecar (ADR-0028). Must be a review of this audit.
     pub ai_review_sidecar: Option<Vec<u8>>,
     /// Validated `cryptosec-economic-inputs` JSON bytes to attach as the
-    /// `economic-inputs.json` sidecar (Phase 7).
+    /// `economic-inputs.json` sidecar.
     pub economic_inputs_sidecar: Option<Vec<u8>>,
 }
 

@@ -349,7 +349,7 @@ pub struct EconomicInputAssumptionSummary {
 }
 
 /// Manifest summary of an attached, validated `cryptosec-economic-inputs`
-/// sidecar (`economic-inputs.json`, Phase 7). Operator-supplied assumptions
+/// sidecar (`economic-inputs.json`). Operator-supplied assumptions
 /// and limitations; they are not verified against chain state and are never
 /// financial advice.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

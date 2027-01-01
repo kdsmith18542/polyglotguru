@@ -45,21 +45,17 @@ def test_legacy_rag_fails_closed_and_smoke_polls_completion():
     assert "did not complete" in smoke
 
 
-def test_p3_06_parity_matrix_covers_every_fastapi_route():
+def test_route_table_covers_every_fastapi_route():
     main = read(ROOT / "services" / "api-gateway" / "main.py")
-    matrix = read(ROOT / "docs" / "P3-UI-PARITY-MATRIX.md")
+    matrix = read(ROOT / "docs" / "LEGACY-V1.md")
     routes = re.findall(r'@app\.(get|post|put|patch|delete)\("([^"]+)"\)', main)
     assert routes, "expected FastAPI routes in main.py"
     for method, path in routes:
         assert f"{method.upper()} {path}" in matrix, (method, path)
-    assert "Sign-off" in matrix
-    assert "2026-12-15" in matrix
-    assert "delegated" in matrix.lower()
-    assert "No endpoint was added or changed" in matrix
     assert "--profile legacy" in matrix
 
 
-def test_p3_06_contracts_adapter_and_normalized_analysis_rendering():
+def test_contracts_adapter_and_normalized_analysis_rendering():
     contracts = read(FRONTEND / "services" / "contracts.js")
     analysis = read(FRONTEND / "pages" / "Analysis.js")
     assert "FINDING_SCHEMA_VERSION = '1.0.0'" in contracts
@@ -96,7 +92,7 @@ def test_p3_06_contracts_adapter_and_normalized_analysis_rendering():
         assert token in analysis, token
 
 
-def test_p3_06_dashboard_repositories_and_route_states_are_honest():
+def test_dashboard_repositories_and_route_states_are_honest():
     dashboard = read(FRONTEND / "pages" / "Dashboard.js")
     repositories = read(FRONTEND / "pages" / "Repositories.js")
     app = read(FRONTEND / "App.js")
@@ -113,14 +109,14 @@ def test_p3_06_dashboard_repositories_and_route_states_are_honest():
     assert '<Navigate to="/dashboard" replace />' in app
 
 
-def test_p3_06_legacy_opt_in_and_tests_are_documented():
-    matrix = read(ROOT / "docs" / "P3-UI-PARITY-MATRIX.md")
+def test_legacy_opt_in_and_tests_are_documented():
+    matrix = read(ROOT / "docs" / "LEGACY-V1.md")
     readme = read(ROOT / "README.md")
     package_json = read(ROOT / "frontend" / "package.json")
     test_file = ROOT / "frontend" / "tests" / "contracts.test.cjs"
     assert test_file.is_file()
     assert "node --test tests/contracts.test.cjs" in package_json
-    assert "docs/P3-UI-PARITY-MATRIX.md" in readme
+    assert "docs/LEGACY-V1.md" in readme
     assert "--profile legacy" in readme
     assert "compatibility layer only" in matrix
     assert "POST /rag/query" in matrix

@@ -1,8 +1,8 @@
 # Fuzz targets
 
 The fuzz targets exercise untrusted-input boundaries: Python and TypeScript
-parsing (including TSX), bridge extraction over arbitrary Python/TypeScript/
-Protobuf/header bytes, JSON snapshot/graph validation, and CryptoSec report
+parsing (including TSX), bridge extraction over arbitrary source,
+schema, header and config bytes, JSON snapshot/graph validation, and CryptoSec report
 bundle/trusted-key and recorded Forge test-result parsing. They never execute
 repository code or access the network.
 

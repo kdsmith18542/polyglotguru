@@ -1,92 +1,59 @@
-# Security Policy
+# Security policy
 
 ## Reporting a vulnerability
 
 Please do not report a vulnerability in a public issue, pull request or
 discussion. [Report it privately on GitHub](https://github.com/kdsmith18542/polyglotguru/security/advisories/new)
-(or use the maintainer contact listed on the repository profile) instead.
-Include the affected version/commit, reproduction steps that do not execute
-untrusted repository code, and impact. Do not include credentials, private
-source code or active attack instructions.
-
-## Scope and boundaries
-
-- **PCARA core is passive.** Parsing, bridge extraction, graph queries and
-  exports read repository bytes and structured manifests/schemas. They must not
-  execute repository scripts, package hooks, build tools, binaries or network
-  requests.
-- **Untrusted content is data.** Source files, comments, manifests, OpenAPI
-  documents, Protobuf definitions, prompts and build scripts are untrusted
-  input. The engine never follows instructions embedded in them.
-- **Legacy v1 is migration material.** The v1 Docker Compose stack is opt-in
-  (`--profile legacy`) and must not be exposed to untrusted networks. It
-  requires an explicit strong `JWT_SECRET`; the default is fail-closed.
-- **AI is optional and advisory.** No provider is enabled by default. Any
-  future provider integration must pass the egress policy and request-record
-  requirements in `../../docs/06-SHARED-CONTRACTS-INTEGRATION.md` §11.1 and
-  `ADR-0008`.
-- **No secrets.** API keys, tokens and signing keys must come from environment
-  variables or an OS keychain, never from repository files, snapshots, exports,
-  request records or logs. The repository `.env` is ignored; `.env.example`
-  contains placeholders only.
-- **Findings are not confirmed exploits.** Static extraction and heuristic
-  references are candidates until reproduced and validated in an isolated
-  harness with explicit scope. No output is a security certification.
-- **Optional CryptoSec module.** `pcara cryptosec audit` reads PCARA snapshots
-  and recorded SARIF/Slither JSON data only; it statically parses Foundry/Hardhat
-  configuration and never executes project config, build scripts, tests or
-  analyzers. Static analyzer outputs in the repository are data only and are
-  schema-validated; findings remain candidates unless a source or explicit
-  human triage decision supplied another valid status. Human triage decisions
-  are recorded as manual-review annotations, not proof of exploitability or a
-  completed audit. Generated HTML reports are self-contained with no network
-  requests and escape all manifest/finding text. Report bundles are bounded
-  deterministic archives verified without extraction (regular files only, no
-  path traversal/duplicates, digest/`bundle_id` recomputation); Ed25519 private
-  keys are generated as mode `0600` files on Unix, never logged, and must be
-  kept secret and distributed only via trusted channels. Bundle signatures
-  authenticate bytes/signer keys, not vulnerability truth. The optional local
-  review server (`pcara cryptosec review`) binds only to loopback addresses,
-  requires a random per-session token path plus request header on mutations,
-  validates Host/Origin, bounds headers/bodies, serves no external assets, and
-  reuses the manual-review triage path; it has no user accounts/TLS and is not
-  a remote or multi-tenant service. Signing-key files on Unix must not grant
-  group/other permission bits (mode `600` recommended/checked on load), and
-  trusted-key sets are operator-managed local files, not a PKI or revocation
-  service. Gate/comparison/decision-export commands operate only on validated
-  local audit artifacts and produce deterministic policy/diff output (gate
-  policy failure exits 3); `verify-bundle --require-signed` rejects unsigned
-  bundles. Dependency metadata collection parses only recognized config files
-  with bounded reads; recorded `forge test --json` normalization is bounded to
-  16 MiB and accepts data only. Neither command executes package managers,
-  build scripts, tests, analyzers or repository code, and their outputs carry
-  explicit limitations. Slither/AGPL code is not bundled or linked.
+instead, with the affected version or commit, the impact, and steps to
+reproduce it that do not run untrusted code. Leave out credentials and private
+source code.
 
 ## Supported versions
 
-The pre-1.0 schema/engine lines are supported at the current `main` revision
-and the latest tagged release. Legacy v1 receives only migration-safety fixes
-listed in `docs/REMAINING-WORK-AUDIT.md`; it is not the supported analysis
-path.
+PCARA is pre-1.0. Fixes go to `main` and, once releases are published, to the
+latest release. The legacy v1 application under `services/` and `frontend/`
+receives only security and migration fixes.
 
-## Dependency and release hygiene
+## Security model
 
-- Cargo dependencies are pinned in `Cargo.lock`; CI uses `--locked` and runs
-  `cargo audit`, `cargo deny check`, coverage, fuzz-target compile checks and
-  performance budgets. `THIRD_PARTY.md` and `sbom.cdx.json` record the resolved
-  Rust inventory.
-- Legacy v1 Python dependencies are hash-pinned in per-service
-  `requirements.lock` files, audited with `pip-audit` in CI, and inventoried in
-  `services/v1-sbom.cdx.json`. Legacy worker analyzers are passive and do not
-  execute build tools from cloned repositories; clones use the shared
-  HTTPS-allow-list, bounded, credentialed-redacted helper in
-  `services/common/repo_clone.py`.
-- CI denies compiler/clippy warnings and runs tests, fixture scans,
-  validation, a coverage floor (lines/functions ≥ 80%, regions ≥ 75%) and
-  supply-chain checks. GitHub Actions are pinned to full commit SHAs and
-  updated by Dependabot. Release artifacts include checksums and the published
-  schemas for Linux, macOS and Windows targets; the manual release workflow
-  publishes only CI-built and cross-verified artifacts as a draft for offline
-  signing. Container base images in the legacy stack are pinned by manifest
-  digest.
-- Report dependency concerns through the same private channel.
+- **Repository content is untrusted data.** Source, comments, manifests,
+  schemas and build scripts are parsed, never followed or executed. Scan, check
+  and audit commands run no repository code, package hooks, build tools or
+  tests, and make no network requests.
+- **One opt-in execution path.** `pcara cryptosec worker run` runs an
+  allow-listed command inside gVisor on Linux, with no network, a read-only
+  repository and hard resource limits. It refuses to run when a control is
+  missing and never falls back to the host.
+- **AI is off by default.** Source reaches a hosted provider only when you name
+  it with `--allow-source-egress` and set a token or cost cap. Secrets are
+  redacted first, and request records hold no prompts or keys. The patterns
+  that redact secrets cannot catch every one.
+- **Local servers stay local.** The review server and dashboard bind to loopback
+  addresses, use a random per-session token and validate request origins. They
+  have no accounts or TLS, so do not expose them through a proxy. The PolyForge
+  cache server requires a bearer token and has no TLS of its own.
+- **Report bundles are checked without being extracted.** Size, path, digest and
+  signature checks run on the archive in memory. A signature proves who signed
+  which bytes, not that the findings are correct.
+- **Signing keys are yours to protect.** Private keys are written with mode
+  `0600` on Unix, and a key file that others can read is refused. Trusted and
+  revoked key lists are local files, not a certificate authority.
+
+Findings are candidates until someone reproduces them. No PCARA output
+certifies that code is secure.
+
+## Known limits
+
+- The ML-DSA-65 implementation (`fips204`) has not had a third-party audit.
+  Hybrid signatures also require a valid Ed25519 signature.
+- No release signing key has been published, so release archives would carry
+  checksums only. See [docs/RELEASE-SIGNING.md](docs/RELEASE-SIGNING.md).
+- On Windows, key files inherit the permissions of their folder.
+
+## Dependencies and builds
+
+Cargo dependencies are locked. CI runs `cargo audit` and `cargo deny`, compiles
+the fuzz targets and audits the hash-pinned legacy Python dependencies. GitHub
+Actions are pinned to commit SHAs and container images to digests.
+[THIRD_PARTY.md](THIRD_PARTY.md) and `sbom.cdx.json` list the resolved Rust
+packages. Report dependency concerns through the same private channel.

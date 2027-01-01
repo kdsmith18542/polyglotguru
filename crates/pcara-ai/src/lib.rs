@@ -1,4 +1,4 @@
-//! Optional, offline-by-default AI provider layer for PCARA (Phase 3, P3-05).
+//! Optional, offline-by-default AI provider layer for PCARA.
 //!
 //! Nothing in this crate performs network I/O unless a caller explicitly
 //! constructs a provider adapter and passes it to [`AiGateway`]. Deterministic

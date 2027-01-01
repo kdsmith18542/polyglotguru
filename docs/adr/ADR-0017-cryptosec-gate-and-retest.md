@@ -1,59 +1,26 @@
-# ADR-0017 — CryptoSec policy gate and conservative retest comparison
+# ADR-0017: Policy gate and audit comparison
 
-**Status:** Accepted (owner direction, 2026-12-16)  
-**Related:** [ADR-0013](ADR-0013-cryptosec-module.md), [ADR-0014](ADR-0014-cryptosec-signed-bundles.md), `docs/CRYPTOSEC-EVM.md`, `docs/CRYPTOSEC-EVM-WORKFLOW.md`
+**Status:** Accepted, 2026-12-16
 
 ## Context
 
-Static audit results need to drive iterative remediation and CI decisions
-without turning static candidates into confirmed vulnerabilities or fabricating
-cross-snapshot identity. Operators need:
-- a deterministic policy gate over existing findings/manual-review evidence;
-- a retest diff between a baseline and current audit that is honest about
-  matching limits;
-- a way to archive/share the current manual-review decisions in the same
-  strict JSON format accepted by `cryptosec triage`;
-- multiple recorded analyzer inputs in one audit.
+Teams want CI to fail on agreed conditions and want to see what changed between
+two audits, without overstating what static results show.
 
 ## Decision
 
-1. **Policy gate (`pcara cryptosec gate`) evaluates only existing validated
-   audit data.** Criteria are `--fail-on-severity LEVEL` (open findings at or
-   above severity), `--fail-on-status STATUS` (exact match, repeatable) and
-   `--require-reviewed` (every finding must have at least one `manual-review`
-   evidence record). At least one criterion is required. Closed statuses for
-   severity checks are `resolved`, `false-positive` and `accepted-risk`; all
-   other statuses are open. Exit codes: `0` pass, `3` policy failure, `2`
-   usage/policy-definition errors, `1` other errors. Results include static-only
-   warnings, counts and sorted violations in JSON or text.
-2. **Conservative retest comparison (`pcara cryptosec compare`).** Findings are
-   matched across audits using `rule_id`, primary file path, symbol ID (when
-   present), title, description and per-signature occurrence — never the
-   snapshot-dependent `finding_id` and never line numbers alone. Unmatched
-   baseline entries are `resolved`; unmatched current entries are `new`;
-   matched entries are `persisting` with `status_changed` when manual-review
-   status differs. A path/line move may appear as resolved + new rather than
-   being silently equated. Output is deterministic JSON or Markdown with explicit
-   warnings that a diff does not prove fixes or vulnerability truth.
-3. **Decisions export (`pcara cryptosec decisions`).** Exports the latest
-   `extensions.cryptosec.triage` manual-review decision per finding as the
-   strict `{ "decisions": [...] }` triage input format, sorted by finding ID;
-   re-applying the export to the same audit is idempotent.
-4. **Repeatable analyzer inputs.** `cryptosec audit` accepts repeated `--sarif`
-   and `--slither-json` flags and combines all recorded inputs deterministically
-   with separate analyzer provenance entries.
-5. **Signed-bundle strictness.** `verify-bundle --require-signed` rejects
-   unsigned bundles even when no expected/trusted key is supplied; it does not
-   authenticate the embedded key unless trusted keys are supplied.
-6. **Review progress visibility.** Markdown/HTML reports and the local review
-   page show how many findings have manual-review evidence and how many remain
-   unreviewed; no automated proof or promotion is implied.
+1. `gate` evaluates severity, status and review criteria on an existing audit.
+   At least one is required. It exits `0` on pass and `3` on failure.
+   `resolved`, `false-positive` and `accepted-risk` findings count as closed.
+2. `compare` matches findings by rule, file, symbol, title, description and
+   occurrence. It never matches by finding ID, which depends on the snapshot,
+   or by line number alone.
+3. `decisions` exports the latest review decisions in the same format that
+   `triage` reads.
+4. `audit` accepts several analyzer files and keeps each one's origin.
+5. `verify-bundle --require-signed` rejects unsigned bundles.
 
 ## Consequences
 
-- CI can fail on explicit policy criteria with a dedicated exit code while
-  preserving the honest static-only warning.
-- Retest comparison provides useful remediation tracking without inventing
-  stable cross-snapshot finding identities.
-- No published schema changes or core crate dependencies are required; all work
-  stays inside the optional CryptoSec module and CLI.
+Moved code can appear as one resolved and one new finding, which is preferred
+over a wrong match. A missing finding does not prove a fix.

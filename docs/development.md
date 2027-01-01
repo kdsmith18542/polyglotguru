@@ -1,26 +1,22 @@
 # Development
 
-This guide covers building, testing and releasing the Polyglot.Guru PCARA
-engine (`github.com/kdsmith18542/polyglotguru`). The engine is the local Rust
-workspace; the retained v1 Python/Docker application is legacy migration
-material behind the `legacy` Compose profile.
+How to build, test and release the PCARA engine.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
 | `crates/pcara-*` | Rust workspace: CLI, parser/analyzers, semantic graph, bridges, export, extension SDK, store, rules, CryptoSec, AI and PolyForge |
-| `schemas/` | Published JSON schemas (`0.2.0` snapshot/graph, CryptoSec, PolyForge and contract schemas) |
-| `fixtures/` | Deterministic scan, goldens, contracts, CryptoSec and PolyForge fixtures |
+| `schemas/` | Published JSON Schemas; see [CONTRACTS.md](CONTRACTS.md) |
+| `fixtures/` | Test inputs for scans, contracts, CryptoSec and PolyForge |
 | `fuzz/` | Separate Cargo workspace for fuzz targets (compiled by CI, not fuzzed continuously) |
 | `scripts/` | Benchmarks, corpus generation, SBOM/release packaging and release/ops policy tests |
-| `services/`, `frontend/`, `database/` | Legacy v1 Python/Docker stack and React UI (migration material; opt-in `legacy` profile) |
-| `docs/` | Architecture, ADRs, contracts, CryptoSec/PolyForge guides and execution evidence |
+| `services/`, `frontend/`, `database/` | [Legacy v1 application](LEGACY-V1.md) |
+| `docs/` | Guides, references and decision records |
 | `.github/workflows/` | CI, nightly Apple silicon and manual release workflows |
 
-`Cargo.toml` defines the 15 workspace crates at version `0.1.0` (schema
-`0.2.0`); `rust-toolchain.toml` pins Rust `1.100.1`, and `Cargo.toml` declares
-MSRV `1.90`.
+`rust-toolchain.toml` pins Rust `1.100.1`. The minimum supported version is
+`1.90`, declared in `Cargo.toml`.
 
 ## Prerequisites
 
@@ -30,10 +26,6 @@ MSRV `1.90`.
 - Docker only for the legacy v1 stack, the v1 config tests and the Linux-only
   CryptoSec gVisor worker-sandbox job.
 - `cargo-audit` and `cargo-deny` for the local supply-chain checks.
-
-The analysis commands read repository bytes and manifests only; they never run
-repository code. The opt-in Linux-only CryptoSec worker is the only execution
-path and requires `runsc` (gVisor) and a pinned root filesystem.
 
 ## Building and testing
 
@@ -142,21 +134,13 @@ a tag alone does not publish a release.
    ```
 
 The draft release contains all archives, per-archive `.sha256` files and a
-combined `SHA256SUMS`. Releases are signed offline by the owner after the draft
-is created; see [`RELEASE-SIGNING.md`](RELEASE-SIGNING.md). No release key
-exists yet, and the release workflow does not verify signatures.
+combined `SHA256SUMS`. Sign it offline before
+publishing, as described in [RELEASE-SIGNING.md](RELEASE-SIGNING.md).
 
-## Limitations and notes
+## Notes
 
-- CI uses local fixtures and recorded CryptoSec inputs; it does not call live
-  LLM/AI providers, blockchains, package registries or external vulnerability
-  databases beyond `cargo audit`/`cargo deny`/`pip-audit`. The CryptoSec worker
-  is Linux-only and requires gVisor; there is no host execution fallback.
-- `cross-verify` checks the packaged binary runs `pcara doctor --json`; full
-  fixture, benchmark and CryptoSec conformance runs in the Linux x64 `rust`
-  job rather than in every native test leg.
-- Release archives are framework-free standalone binaries (no runtime), but
-  they are not code-signed or notarized; verify checksums and (once a key is
-  published) the offline signature before installing.
-- The legacy v1 Python/Docker application is supported only for
-  migration-safety fixes and is not exposed by default.
+- CI uses local fixtures and recorded inputs. It calls no AI provider or
+  blockchain.
+- `cross-verify` checks that each packaged binary starts. The full fixture and
+  CryptoSec checks run only on Linux x64.
+- Release archives are not code-signed or notarized for macOS or Windows.

@@ -1,4 +1,4 @@
-"""Tests for V1-03 HTTPS allow-list clone hardening (stdlib only)."""
+"""Tests for HTTPS allow-list clone hardening (stdlib only)."""
 
 from __future__ import annotations
 

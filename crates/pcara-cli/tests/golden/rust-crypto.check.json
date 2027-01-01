@@ -15,7 +15,7 @@
     "manifests_checked": 3,
     "not_checked": [
       "security rules for Python and TypeScript (only the post-quantum inventory runs for them)",
-      "Solidity: only signature encodings, calldata suffixes, parallel array lengths and three syntax-local economic checks (unbounded setters, divide-before-multiply, msg.value in loops) are checked; economic findings are candidates, not confirmed losses or financial advice, and Solidity test, mock and script paths are skipped",
+      "Solidity: only signature encodings, calldata suffixes, parallel array lengths, unread proof elements, proxy admin functions, first-writer ownership and three syntax-local economic checks (unbounded setters, divide-before-multiply, msg.value in loops) are checked; economic findings are candidates, not confirmed losses or financial advice, and Solidity test, mock and script paths are skipped",
       "data flow beyond one function; untrusted input is recognised by parameter names and types. RUST-UNVERIFIED-001 follows verification calls through same-crate functions and callers across the Cargo workspace by name only (no traits, generics, macros, struct fields or renamed values)",
       "call graph: findings are not ranked by reachability",
       "collection limits enforced in another file, by a bounded channel or by the protocol are not seen by RUST-UNBOUNDED-001; Rust test helpers and mocks are skipped by it",
@@ -25,9 +25,12 @@
     "rules_run": [
       "PQC-INV-001",
       "RUST-ARITH-001",
+      "RUST-COPY-001",
+      "RUST-JOBS-001",
       "RUST-NONDET-001",
       "RUST-PANIC-001",
       "RUST-SECRET-001",
+      "RUST-STARVE-001",
       "RUST-UNBOUNDED-001",
       "RUST-UNSAFE-001",
       "RUST-UNVERIFIED-001",
@@ -36,6 +39,9 @@
       "SOL-ECON-001",
       "SOL-ECON-002",
       "SOL-ECON-003",
+      "SOL-FRONTRUN-001",
+      "SOL-PROOF-001",
+      "SOL-PROXY-001",
       "SOL-SIG-001"
     ]
   },
@@ -71,6 +77,28 @@
       "summary": "Plain +, - or * on a value named like an amount, balance, fee or supply."
     },
     {
+      "category": "resource-exhaustion",
+      "default_severity": "low",
+      "help": "Copies kept for forks or snapshots multiply the memory one large input takes. Share entries between copies with an immutable map or Arc, or cap the total entries across copies. How many copies are kept is not seen, so treat each finding as a question for a reviewer.",
+      "languages": [
+        "rust"
+      ],
+      "name": "chain-state-copied-whole",
+      "rule_id": "RUST-COPY-001",
+      "summary": "A cloneable state struct is copied with self.clone(), and at least two of its maps or sets gain an entry per item of each block, transaction or message."
+    },
+    {
+      "category": "resource-exhaustion",
+      "default_severity": "low",
+      "help": "Take a semaphore permit before spawning and hold it inside the job, so dropping the future does not release it early. Limits set by a caller or a service layer are not seen, so treat each finding as a question for a reviewer.",
+      "languages": [
+        "rust"
+      ],
+      "name": "unlimited-verification-jobs",
+      "rule_id": "RUST-JOBS-001",
+      "summary": "A function starts a thread-pool job that verifies one input item, with no semaphore or other limit on how many jobs run or wait."
+    },
+    {
       "category": "determinism",
       "default_severity": "medium",
       "help": "Nodes must compute identical results. Iterate a BTreeMap or a sorted Vec, use integer or fixed-point math, and take time and randomness from the block or the protocol, not the local machine.",
@@ -102,6 +130,17 @@
       "name": "secret-type-derives-debug",
       "rule_id": "RUST-SECRET-001",
       "summary": "A type that holds key material derives Debug, so {:?} and log lines print the secret."
+    },
+    {
+      "category": "denial-of-service",
+      "default_severity": "low",
+      "help": "Call tokio::task::coop::consume_budget().await once per iteration. Loops that always wait on a socket, channel or timer between messages already yield, and the rule does not see that, so treat each finding as a question for a reviewer.",
+      "languages": [
+        "rust"
+      ],
+      "name": "peer-loop-never-yields",
+      "rule_id": "RUST-STARVE-001",
+      "summary": "A loop in networking code takes messages from a stream and never yields to the async scheduler."
     },
     {
       "category": "resource-exhaustion",
@@ -190,6 +229,39 @@
       "name": "msg-value-in-loop",
       "rule_id": "SOL-ECON-003",
       "summary": "msg.value is read inside a loop in a function that also transfers or credits value."
+    },
+    {
+      "category": "front-running",
+      "default_severity": "medium",
+      "help": "Anyone who sees the transaction first can submit the same inputs and take the record. Include msg.sender in the hash, or check that the inputs name the caller. A check made in another contract file is not seen.",
+      "languages": [
+        "solidity"
+      ],
+      "name": "first-writer-owns-record",
+      "rule_id": "SOL-FRONTRUN-001",
+      "summary": "A record's key is a hash that leaves out the caller, and the first account to write the record becomes its owner."
+    },
+    {
+      "category": "proof-verification",
+      "default_severity": "medium",
+      "help": "Require that every proof element was used before accepting the computed root, for example require(proofPos == proof.length).",
+      "languages": [
+        "solidity"
+      ],
+      "name": "proof-elements-not-consumed",
+      "rule_id": "SOL-PROOF-001",
+      "summary": "A proof array is read through a cursor, and nothing checks that the cursor reaches the end of the array."
+    },
+    {
+      "category": "proxy",
+      "default_severity": "low",
+      "help": "Solidity decodes the arguments before the modifier runs, so an implementation function with the same selector can become unreachable. Dispatch the admin functions on msg.sig inside the fallback, as OpenZeppelin Contracts does since 4.8.3.",
+      "languages": [
+        "solidity"
+      ],
+      "name": "proxy-admin-function-shadows-implementation",
+      "rule_id": "SOL-PROXY-001",
+      "summary": "External functions with arguments sit behind a modifier that delegates to the implementation for everyone but the admin."
     },
     {
       "category": "signature-verification",

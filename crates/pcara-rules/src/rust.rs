@@ -134,6 +134,7 @@ pub(crate) fn check(file: &FileRecord, source: &str) -> Vec<Hit> {
     panic_on_input(root, source, &mut hits);
     if !crate::bounds::is_test_helper_path(&file.path) {
         crate::bounds::check(root, source, &mut hits);
+        crate::work::check(&file.path, root, source, &mut hits);
     }
     if is_consensus_path(&file.path) {
         nondeterminism(root, source, &mut hits);
@@ -278,7 +279,7 @@ fn unsafe_code(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
     });
 }
 
-fn derives(node: Node<'_>, source: &str) -> BTreeSet<String> {
+pub(crate) fn derives(node: Node<'_>, source: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for attribute in attributes(node) {
         let attribute_text = text(attribute, source);

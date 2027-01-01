@@ -5,6 +5,11 @@ The project follows the schema/versioning rules in `docs/adr/ADR-0006-output-sch
 
 ## [Unreleased]
 
+### Added - Protocol-level checks in `pcara check` (2027-01-01)
+- Solidity: `SOL-PROOF-001` (proof elements never checked as consumed), `SOL-PROXY-001` (proxy admin functions that shadow the implementation) and `SOL-FRONTRUN-001` (first writer owns a record whose key leaves out the caller).
+- Rust: `RUST-JOBS-001` (verification jobs started without a limit), `RUST-STARVE-001` (peer message loops that never yield) and `RUST-COPY-001` (chain state copied whole).
+- CryptoSec benchmark: 15 of 26 known bugs by class, up from 9. Results, hand-read hits and limits are in `docs/CRYPTOSEC-BENCHMARK.md`.
+
 ### Changed — CI and repository maintenance (2026-12-31)
 - GitHub Actions are pinned to full commit SHAs; weekly Dependabot updates cover Actions and grouped Cargo dependencies for the workspace and fuzz crate. Nightly Apple silicon workflow runs tests, packages `aarch64-apple-darwin` and smoke-tests the packaged binary.
 - CI now adds native workspace tests on Linux ARM64, macOS Intel/Apple silicon and Windows, builds and packages all five release targets on every run (`pcara-dist-*` artifacts), and a `cross-verify` job verifies each archive's SHA-256, layout and packaged `pcara doctor --json` on its native platform. Existing Linux x64 fixture/CryptoSec/benchmark conformance, coverage thresholds, supply-chain, fuzz, MSRV, gVisor worker-sandbox, release-policy and legacy v1 jobs remain.

@@ -20,6 +20,8 @@ assert spec.loader is not None
 sys.modules["cryptosec_benchmark"] = bench
 spec.loader.exec_module(bench)
 
+HELDOUT = bench.ROOT / "benchmarks" / "cryptosec" / "heldout.json"
+
 
 def finding(
     rule: str, file: str, algorithm: str | None = None, exposure: str | None = None
@@ -86,6 +88,45 @@ class ManifestTests(unittest.TestCase):
         self.assertGreaterEqual(len(expected), 5)
 
 
+class HeldoutManifestTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.manifest = bench.load_manifest(HELDOUT)
+
+    def test_committed_manifest_is_valid(self) -> None:
+        self.assertEqual(bench.manifest_errors(self.manifest), [])
+
+    def test_shares_no_project_with_the_first_corpus(self) -> None:
+        def repositories(manifest: dict) -> set[str]:
+            return {project["repository"].lower() for project in manifest["projects"]}
+
+        self.assertFalse(repositories(self.manifest) & repositories(bench.load_manifest()))
+
+    def test_covers_contracts_nodes_and_wallets(self) -> None:
+        kinds = {project["kind"] for project in self.manifest["projects"]}
+        self.assertLessEqual({"contracts", "node", "wallet"}, kinds)
+
+    def test_includes_classes_that_no_rule_targets(self) -> None:
+        classes = {
+            issue["class"]
+            for project in self.manifest["projects"]
+            for issue in project["known_issues"]
+        }
+        untargeted = {
+            name
+            for name in classes
+            if not bench.RULES_BY_CLASS[name] and name not in bench.BROAD_RULES_BY_CLASS
+        }
+        self.assertGreaterEqual(len(untargeted), 3)
+
+    def test_excluded_issues_have_a_reason_and_are_not_scored(self) -> None:
+        scored = {
+            issue["id"] for project in self.manifest["projects"] for issue in project["known_issues"]
+        }
+        for excluded in self.manifest["excluded_issues"]:
+            self.assertTrue(excluded["reason"], excluded["id"])
+            self.assertNotIn(excluded["id"], scored)
+
+
 class ScoringTests(unittest.TestCase):
     project = {
         "name": "demo",
@@ -138,6 +179,24 @@ class ScoringTests(unittest.TestCase):
             bench.RULES_BY_CLASS["resource-exhaustion"] = original
         self.assertEqual(result["unmatched_alarms"], 1)
         self.assertEqual(result["unmatched"], [{"rule_id": "RUST-PANIC-001", "files": ["src/elsewhere.rs"]}])
+
+    def test_broad_rules_are_scored_apart_and_never_alarm(self) -> None:
+        project = dict(
+            self.project,
+            known_issues=[
+                {"id": "P", "severity": "high", "class": "untrusted-input-panic", "files": ["src/p.rs"]}
+            ],
+        )
+        findings = [finding("RUST-PANIC-001", "src/p.rs"), finding("RUST-PANIC-001", "src/q.rs")]
+        result = bench.score(project, findings)
+        self.assertEqual(result["issues_found_by_broad_rule"], 1)
+        self.assertEqual(result["issues_found_by_class_rule"], 0)
+        self.assertEqual(result["unmatched_alarms"], 0)
+
+    def test_rules_target_a_class_in_one_table_only(self) -> None:
+        targeted = {rule for rules in bench.RULES_BY_CLASS.values() for rule in rules}
+        broad = {rule for rules in bench.BROAD_RULES_BY_CLASS.values() for rule in rules}
+        self.assertFalse(targeted & broad)
 
     def test_inventory_matches_case_insensitively_on_pqc_findings_only(self) -> None:
         findings = [

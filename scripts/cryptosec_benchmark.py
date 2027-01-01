@@ -22,6 +22,10 @@ exist at that commit, runs `pcara check` on the checkout, and scores:
 * **class hits**: the stricter measure. A known issue counts only when a
   finding in one of its files comes from a rule that targets the issue's bug
   class (`RULES_BY_CLASS`).
+* **broad-rule hits**: reported beside class hits, never added to them. Some
+  rules target a class but report many findings of uneven value
+  (`BROAD_RULES_BY_CLASS`); a known issue of that class counts here when one
+  of them fires in one of its files.
 * **unmatched alarms**: findings from those targeted rules that do not land in
   a file of a known issue of a class the rule targets. They are false alarms
   or bugs nobody has published, and need a person to tell which.
@@ -30,6 +34,8 @@ exist at that commit, runs `pcara check` on the checkout, and scores:
 
 It never executes repository code: it runs only `git` to fetch and check out
 the pinned commits, then the local `pcara` binary, which reads source.
+`--manifest benchmarks/cryptosec/heldout.json` runs the held-out corpus, whose
+projects no rule was written against, with the same scoring.
 `--offline` checks the manifest without network access or a `pcara` binary.
 """
 
@@ -90,6 +96,8 @@ EXPOSURE_GROUP = {
 # when it is written to find that class, so class hits measure real detection.
 RULES_BY_CLASS: dict[str, tuple[str, ...]] = {
     "access-control": ("SOL-CALLDATA-001",),
+    "arithmetic": (),
+    "business-logic": (),
     "consensus-logic": (),
     "data-authenticity": ("RUST-UNVERIFIED-001",),
     "denial-of-service": ("RUST-UNBOUNDED-001", "RUST-STARVE-001"),
@@ -98,9 +106,17 @@ RULES_BY_CLASS: dict[str, tuple[str, ...]] = {
     "input-validation": ("SOL-ARRAYS-001",),
     "proof-verification": ("SOL-PROOF-001",),
     "proxy": ("SOL-PROXY-001",),
+    "reentrancy": (),
     "resource-exhaustion": ("RUST-UNBOUNDED-001", "RUST-COPY-001", "RUST-JOBS-001"),
     "signature-verification": ("SOL-SIG-001", "RUST-UNVERIFIED-001"),
     "uncontrolled-recursion": ("RUST-JOBS-001",),
+    "untrusted-input-panic": (),
+}
+# Broad rules that also target a bug class. They report many findings, so they
+# are scored apart from RULES_BY_CLASS and never count as unmatched alarms.
+BROAD_RULES_BY_CLASS: dict[str, tuple[str, ...]] = {
+    "arithmetic": ("RUST-ARITH-001", "SOL-ECON-002"),
+    "untrusted-input-panic": ("RUST-PANIC-001",),
 }
 
 
@@ -265,6 +281,7 @@ def score(project: dict, findings: list[dict]) -> dict:
     for issue in project["known_issues"]:
         rules = sorted({rule for file in issue["files"] for rule in by_file.get(file, [])})
         targeted = RULES_BY_CLASS.get(issue["class"], ())
+        broad = BROAD_RULES_BY_CLASS.get(issue["class"], ())
         issues.append(
             {
                 "id": issue["id"],
@@ -272,6 +289,7 @@ def score(project: dict, findings: list[dict]) -> dict:
                 "class": issue["class"],
                 "found_in_file": bool(rules),
                 "found_by_class_rule": any(rule in targeted for rule in rules),
+                "found_by_broad_rule": any(rule in broad for rule in rules),
                 "rules": rules,
             }
         )
@@ -323,6 +341,7 @@ def score(project: dict, findings: list[dict]) -> dict:
         "issues_found_in_file": issues_found,
         "issue_recall": issues_found / len(issues) if issues else None,
         "issues_found_by_class_rule": class_found,
+        "issues_found_by_broad_rule": sum(issue["found_by_broad_rule"] for issue in issues),
         "class_recall": class_found / len(issues) if issues else None,
         "unmatched_alarms": len(unmatched),
         "unmatched": unmatched,
@@ -380,7 +399,8 @@ def print_text(results: list[dict]) -> None:
         recall = result["issue_recall"]
         issue_text = (
             f"issues: file hits {result['issues_found_in_file']}/{result['known_issues']}, "
-            f"class hits {result['issues_found_by_class_rule']}/{result['known_issues']}"
+            f"class hits {result['issues_found_by_class_rule']}/{result['known_issues']}, "
+            f"broad-rule hits {result['issues_found_by_broad_rule']}/{result['known_issues']}"
             if recall is not None
             else "issues: none published"
         )
@@ -399,7 +419,7 @@ def print_text(results: list[dict]) -> None:
             mark = (
                 "class"
                 if issue["found_by_class_rule"]
-                else "file" if issue["found_in_file"] else "missed"
+                else "broad" if issue["found_by_broad_rule"] else "file" if issue["found_in_file"] else "missed"
             )
             rules = f" ({', '.join(issue['rules'])})" if issue["rules"] else ""
             print(f"  {mark:6} {issue['id']} [{issue['severity']}, {issue['class']}]{rules}")

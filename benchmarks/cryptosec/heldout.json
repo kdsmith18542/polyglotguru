@@ -1,0 +1,1180 @@
+{
+  "manifest_version": "1.0.0",
+  "description": "CryptoSec held-out corpus: crypto projects that no CryptoSec rule was written or tuned against, pinned to a release that has published security fixes after it. Same format and scoring as corpus.json. Sources are fetched at run time by scripts/cryptosec_benchmark.py and never vendored or executed.",
+  "checked_on": "2027-01-01",
+  "selection": [
+    "Projects named in docs/CRYPTOSEC-BENCHMARK.md, in either the first corpus or the false-alarm sets, are left out.",
+    "Rust nodes, networking stacks and contract runtimes: every project with five or more reviewed advisories with a fixed release in the GitHub Advisory Database.",
+    "Rust wallets and signers: every project with two or more such advisories.",
+    "Solidity: every contract repository found through the GitHub Advisory Database or a web search for repository advisories, with at least one advisory fixed in a later release of its source.",
+    "Each project is pinned to the release that the most of its advisories affect; the newest one wins a tie.",
+    "Every advisory that affects the pinned release is included, whatever its class, unless excluded_issues gives a reason.",
+    "Files are the ones the advisory names, or else the non-test source files of the fix that hold the bug."
+  ],
+  "projects": [
+    {
+      "name": "nimiq",
+      "kind": "node",
+      "languages": [
+        "rust"
+      ],
+      "repository": "https://github.com/nimiq/core-rs-albatross.git",
+      "tag": "v1.2.2",
+      "commit": "119adae2f340ef1aa16c190453774e9570bd6896",
+      "license": "Apache-2.0",
+      "advisories_page": "https://github.com/nimiq/core-rs-albatross/security/advisories",
+      "known_issues": [
+        {
+          "id": "GHSA-7c4j-2m43-2mgh",
+          "title": "An invalid BLS voting key in a proposed election block panics the node when its header is hashed",
+          "severity": "high",
+          "fixed_in": "v1.3.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-7c4j-2m43-2mgh",
+          "files": [
+            "primitives/src/slots_allocation.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "fix commit e10eaebc",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-j99g-7rqw-q9jg",
+          "title": "A malformed history list from a sync peer trips an assertion in the history store",
+          "severity": "moderate",
+          "fixed_in": "v1.3.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-j99g-7rqw-q9jg",
+          "files": [
+            "blockchain/src/history/history_store.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "fix commit 6f551130",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-6973-8887-87ff",
+          "title": "Out-of-range signer indices let one signature count many times towards a skip block quorum",
+          "severity": "critical",
+          "fixed_in": "v1.3.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-6973-8887-87ff",
+          "files": [
+            "primitives/block/src/skip_block.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "advisory (SkipBlockProof::verify)",
+          "class": "signature-verification"
+        },
+        {
+          "id": "GHSA-pf4j-pf3w-95f9",
+          "title": "A validator can change its voting key without proving it knows the private key",
+          "severity": "moderate",
+          "fixed_in": "v1.3.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-pf4j-pf3w-95f9",
+          "files": [
+            "primitives/transaction/src/account/staking_contract/structs.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "fix commit e7f0ab7d",
+          "class": "signature-verification"
+        },
+        {
+          "id": "GHSA-vc34-39q2-m6q3",
+          "title": "Building the insufficient-funds error of a vesting contract underflows and panics",
+          "severity": "moderate",
+          "fixed_in": "v1.3.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-vc34-39q2-m6q3",
+          "files": [
+            "primitives/account/src/account/vesting_contract.rs",
+            "primitives/transaction/src/account/vesting_contract.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "fix commit 4d01946f",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-48m6-486p-9j8p",
+          "title": "A RequestMacroChain message with a micro block locator panics the handler",
+          "severity": "moderate",
+          "fixed_in": "v1.3.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-48m6-486p-9j8p",
+          "files": [
+            "consensus/src/messages/handlers.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "fix commit ae6c1e92",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-264v-m8fm-76jm",
+          "title": "A history proof with mismatched lengths panics during verification",
+          "severity": "low",
+          "fixed_in": "v1.3.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-264v-m8fm-76jm",
+          "files": [
+            "primitives/transaction/src/history_proof.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "fix commit 6ff0800e",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-799f-29jm-gr6c",
+          "title": "A block inclusion proof with an empty hop list is accepted without any check",
+          "severity": "moderate",
+          "fixed_in": "v1.4.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-799f-29jm-gr6c",
+          "files": [
+            "primitives/block/src/block_proof.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "fix commit cc5a1d54",
+          "class": "proof-verification"
+        },
+        {
+          "id": "GHSA-27w2-87xv-37c6",
+          "title": "A signature of the wrong length in a DHT record panics the verifier",
+          "severity": "high",
+          "fixed_in": "v1.4.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-27w2-87xv-37c6",
+          "files": [
+            "keys/src/tagged_signing.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "fix commit 807ee8e9",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-h9cc-w26m-j342",
+          "title": "Invalid curve points panic the Ed25519 multisig code",
+          "severity": "moderate",
+          "fixed_in": "v1.4.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-h9cc-w26m-j342",
+          "files": [
+            "keys/src/multisig/mod.rs",
+            "keys/src/multisig/commitment.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "advisory",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-mw3q-r9wh-h2ff",
+          "title": "A state chunk that starts with the root key panics a syncing node",
+          "severity": "high",
+          "fixed_in": "v1.5.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-mw3q-r9wh-h2ff",
+          "files": [
+            "primitives/trie/src/trie.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "advisory",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-vghx-352f-93jm",
+          "title": "A RequestBatchSet message for the genesis block panics the node",
+          "severity": "moderate",
+          "fixed_in": "v1.5.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-vghx-352f-93jm",
+          "files": [
+            "consensus/src/messages/handlers.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "fix commit 8e8b0abd",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-3763-qp59-59vf",
+          "title": "An off-by-one in the validity store lets a transaction be replayed",
+          "severity": "high",
+          "fixed_in": "v1.5.1",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-3763-qp59-59vf",
+          "files": [
+            "blockchain/src/history/validity_store.rs",
+            "blockchain/src/history/history_store.rs",
+            "blockchain/src/history/history_store_index.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "fix commit a530b243",
+          "class": "consensus-logic"
+        },
+        {
+          "id": "GHSA-5rg2-xv9j-gv5p",
+          "title": "An oversized child suffix in a state proof indexes past a fixed array",
+          "severity": "low",
+          "fixed_in": "v1.6.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-5rg2-xv9j-gv5p",
+          "files": [
+            "primitives/src/key_nibbles.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "advisory",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-46wq-28cx-mhw4",
+          "title": "Two proof nodes with the same key panic state proof verification",
+          "severity": "low",
+          "fixed_in": "v1.6.0",
+          "source": "https://github.com/nimiq/core-rs-albatross/security/advisories/GHSA-46wq-28cx-mhw4",
+          "files": [
+            "primitives/src/trie/trie_proof_node.rs"
+          ],
+          "location_version": "v1.2.2",
+          "location_source": "advisory",
+          "class": "untrusted-input-panic"
+        }
+      ],
+      "crypto_inventory": [
+        {
+          "algorithm": "Ed25519",
+          "family": "signature",
+          "match": [
+            "ed25519"
+          ],
+          "evidence_file": "keys/Cargo.toml",
+          "evidence_token": "ed25519-zebra"
+        },
+        {
+          "algorithm": "BLS signatures on MNT6-753",
+          "family": "signature",
+          "match": [
+            "mnt6",
+            "bls"
+          ],
+          "evidence_file": "bls/Cargo.toml",
+          "evidence_token": "ark-mnt6-753"
+        },
+        {
+          "algorithm": "Groth16 proofs over MNT4-753 and MNT6-753",
+          "family": "zero-knowledge proof",
+          "match": [
+            "groth16",
+            "mnt4"
+          ],
+          "evidence_file": "zkp-circuits/Cargo.toml",
+          "evidence_token": "ark-mnt4-753"
+        }
+      ]
+    },
+    {
+      "name": "ckb",
+      "kind": "node",
+      "languages": [
+        "rust"
+      ],
+      "repository": "https://github.com/nervosnetwork/ckb.git",
+      "tag": "v0.33.0",
+      "commit": "0a813b2b43724041b9473bc9c5130ffabdb3d91f",
+      "license": "MIT",
+      "advisories_page": "https://github.com/nervosnetwork/ckb/security/advisories",
+      "known_issues": [
+        {
+          "id": "GHSA-hjqq-29pw-96wj",
+          "title": "Two consecutive blocks with future timestamps panic the node",
+          "severity": "high",
+          "fixed_in": "v0.33.2",
+          "source": "https://github.com/nervosnetwork/ckb/security/advisories/GHSA-hjqq-29pw-96wj",
+          "files": [
+            "sync/src/synchronizer/headers_process.rs"
+          ],
+          "location_version": "v0.33.0",
+          "location_source": "fix commit c6725bb0",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-r9rv-9mh8-pxf4",
+          "title": "A block slightly in the future is marked invalid and its sender banned",
+          "severity": "moderate",
+          "fixed_in": "v0.33.1",
+          "source": "https://github.com/nervosnetwork/ckb/security/advisories/GHSA-r9rv-9mh8-pxf4",
+          "files": [
+            "sync/src/synchronizer/headers_process.rs",
+            "verification/src/header_verifier.rs"
+          ],
+          "location_version": "v0.33.0",
+          "location_source": "fix commit 760d447c",
+          "class": "error-handling"
+        },
+        {
+          "id": "GHSA-pr39-8257-fxc2",
+          "title": "A peer address that is not IPv4 panics peer discovery",
+          "severity": "low",
+          "fixed_in": "v0.34.0",
+          "source": "https://github.com/nervosnetwork/ckb/security/advisories/GHSA-pr39-8257-fxc2",
+          "files": [
+            "network/src/protocols/discovery/substream.rs"
+          ],
+          "location_version": "v0.33.0",
+          "location_source": "fix commit d909cdeb",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-q73f-w3h7-7wcc",
+          "title": "A script that loads input cell data gives different results in the pool and in a block",
+          "severity": "critical",
+          "fixed_in": "v0.34.2",
+          "source": "https://github.com/nervosnetwork/ckb/security/advisories/GHSA-q73f-w3h7-7wcc",
+          "files": [
+            "tx-pool/src/component/pending.rs",
+            "tx-pool/src/component/proposed.rs",
+            "util/types/src/core/cell.rs"
+          ],
+          "location_version": "v0.33.0",
+          "location_source": "fix commit fe832209",
+          "class": "consensus-logic"
+        },
+        {
+          "id": "GHSA-3gjh-29fv-8hr6",
+          "title": "A small compressed message can claim a very large decompressed length",
+          "severity": "high",
+          "fixed_in": "v0.34.2",
+          "source": "https://github.com/nervosnetwork/ckb/security/advisories/GHSA-3gjh-29fv-8hr6",
+          "files": [
+            "network/src/compress.rs"
+          ],
+          "location_version": "v0.33.0",
+          "location_source": "advisory",
+          "class": "resource-exhaustion"
+        },
+        {
+          "id": "GHSA-h4c3-5275-vrmg",
+          "title": "Conflicting transactions stay in the pool's size count until it rejects everything",
+          "severity": "moderate",
+          "fixed_in": "v0.39.2",
+          "source": "https://github.com/nervosnetwork/ckb/security/advisories/GHSA-h4c3-5275-vrmg",
+          "files": [
+            "tx-pool/src/pool.rs",
+            "tx-pool/src/process.rs"
+          ],
+          "location_version": "v0.33.0",
+          "location_source": "fix commit b414c867",
+          "class": "denial-of-service"
+        },
+        {
+          "id": "GHSA-48vq-8jqv-gm6f",
+          "title": "The peer misbehavior map is never pruned and grows with every connection",
+          "severity": "high",
+          "fixed_in": "v0.40.0",
+          "source": "https://github.com/nervosnetwork/ckb/security/advisories/GHSA-48vq-8jqv-gm6f",
+          "files": [
+            "sync/src/types.rs"
+          ],
+          "location_version": "v0.33.0",
+          "location_source": "advisory (SyncState misbehavior map)",
+          "class": "resource-exhaustion"
+        },
+        {
+          "id": "GHSA-v666-6w97-pcwm",
+          "title": "get_block_template fails when a pooled transaction destroys a cell another one depends on",
+          "severity": "high",
+          "fixed_in": "v0.40.0",
+          "source": "https://github.com/nervosnetwork/ckb/security/advisories/GHSA-v666-6w97-pcwm",
+          "files": [
+            "tx-pool/src/process.rs"
+          ],
+          "location_version": "v0.33.0",
+          "location_source": "fix commit e5b45795",
+          "class": "error-handling"
+        },
+        {
+          "id": "GHSA-j35p-q24r-5367",
+          "title": "Repeated cells in a dep group are loaded again each time and exhaust memory",
+          "severity": "high",
+          "fixed_in": "v0.43.1",
+          "source": "https://github.com/nervosnetwork/ckb/security/advisories/GHSA-j35p-q24r-5367",
+          "files": [
+            "util/types/src/core/cell.rs"
+          ],
+          "location_version": "v0.33.0",
+          "location_source": "advisory",
+          "class": "resource-exhaustion"
+        },
+        {
+          "id": "GHSA-7fw6-6mfj-g3q2",
+          "title": "Header dependencies are not checked against the main chain, which can fork the network",
+          "severity": "critical",
+          "fixed_in": "v0.101.1",
+          "source": "https://github.com/nervosnetwork/ckb/security/advisories/GHSA-7fw6-6mfj-g3q2",
+          "files": [
+            "util/snapshot/src/lib.rs"
+          ],
+          "location_version": "v0.33.0",
+          "location_source": "advisory (HeaderChecker::check_valid)",
+          "class": "consensus-logic"
+        }
+      ],
+      "crypto_inventory": [
+        {
+          "algorithm": "ECDSA on secp256k1",
+          "family": "signature",
+          "match": [
+            "secp256k1"
+          ],
+          "evidence_file": "util/crypto/Cargo.toml",
+          "evidence_token": "secp256k1"
+        }
+      ]
+    },
+    {
+      "name": "rust-libp2p",
+      "kind": "networking",
+      "languages": [
+        "rust"
+      ],
+      "repository": "https://github.com/libp2p/rust-libp2p.git",
+      "tag": "libp2p-v0.56.0",
+      "commit": "70082df7e6181722630eabc5de5373733aac9a21",
+      "license": "MIT",
+      "advisories_page": "https://github.com/libp2p/rust-libp2p/security/advisories",
+      "known_issues": [
+        {
+          "id": "GHSA-gc42-3jg7-rxr2",
+          "title": "A very large PRUNE backoff overflows when it is stored",
+          "severity": "high",
+          "fixed_in": "libp2p-gossipsub 0.49.3",
+          "source": "https://github.com/libp2p/rust-libp2p/security/advisories/GHSA-gc42-3jg7-rxr2",
+          "files": [
+            "protocols/gossipsub/src/backoff.rs"
+          ],
+          "location_version": "libp2p-v0.56.0",
+          "location_source": "fix commit 84153a55",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-xqmp-fxgv-xvq5",
+          "title": "A near-maximum PRUNE backoff overflows at the next heartbeat",
+          "severity": "high",
+          "fixed_in": "libp2p-gossipsub 0.49.4",
+          "source": "https://github.com/libp2p/rust-libp2p/security/advisories/GHSA-xqmp-fxgv-xvq5",
+          "files": [
+            "protocols/gossipsub/src/backoff.rs",
+            "protocols/gossipsub/src/behaviour.rs"
+          ],
+          "location_version": "libp2p-v0.56.0",
+          "location_source": "fix commit 55e4a646",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-cqfx-gf56-8x59",
+          "title": "A peer can register any number of namespaces at a rendezvous server",
+          "severity": "high",
+          "fixed_in": "libp2p-rendezvous 0.17.1",
+          "source": "https://github.com/libp2p/rust-libp2p/security/advisories/GHSA-cqfx-gf56-8x59",
+          "files": [
+            "protocols/rendezvous/src/server.rs"
+          ],
+          "location_version": "libp2p-v0.56.0",
+          "location_source": "advisory",
+          "class": "resource-exhaustion"
+        },
+        {
+          "id": "GHSA-v5hw-cv9c-rpg7",
+          "title": "Every DISCOVER request adds a cookie that is never removed",
+          "severity": "high",
+          "fixed_in": "libp2p-rendezvous 0.17.1",
+          "source": "https://github.com/libp2p/rust-libp2p/security/advisories/GHSA-v5hw-cv9c-rpg7",
+          "files": [
+            "protocols/rendezvous/src/server.rs"
+          ],
+          "location_version": "libp2p-v0.56.0",
+          "location_source": "fix commit 8fde2dc0",
+          "class": "resource-exhaustion"
+        },
+        {
+          "id": "GHSA-5hq8-qhww-jm7q",
+          "title": "A certificate that expires during the QUIC handshake panics the listener",
+          "severity": "high",
+          "fixed_in": "libp2p-quic 0.13.1",
+          "source": "https://github.com/libp2p/rust-libp2p/security/advisories/GHSA-5hq8-qhww-jm7q",
+          "files": [
+            "transports/quic/src/connection/connecting.rs"
+          ],
+          "location_version": "libp2p-v0.56.0",
+          "location_source": "advisory",
+          "class": "untrusted-input-panic"
+        }
+      ],
+      "crypto_inventory": [
+        {
+          "algorithm": "Ed25519",
+          "family": "signature",
+          "match": [
+            "ed25519"
+          ],
+          "evidence_file": "identity/Cargo.toml",
+          "evidence_token": "ed25519-dalek"
+        },
+        {
+          "algorithm": "ECDSA on secp256k1",
+          "family": "signature",
+          "match": [
+            "secp256k1"
+          ],
+          "evidence_file": "identity/Cargo.toml",
+          "evidence_token": "k256"
+        },
+        {
+          "algorithm": "ECDSA on P-256",
+          "family": "signature",
+          "match": [
+            "p-256",
+            "p256"
+          ],
+          "evidence_file": "identity/Cargo.toml",
+          "evidence_token": "p256"
+        },
+        {
+          "algorithm": "X25519",
+          "family": "key-agreement",
+          "match": [
+            "x25519"
+          ],
+          "evidence_file": "transports/noise/Cargo.toml",
+          "evidence_token": "x25519-dalek"
+        }
+      ]
+    },
+    {
+      "name": "cosmwasm",
+      "kind": "contract-runtime",
+      "languages": [
+        "rust"
+      ],
+      "repository": "https://github.com/CosmWasm/cosmwasm.git",
+      "tag": "v2.0.1",
+      "commit": "624963cd1395aef00f5f2c3fd3df553c5a8906b5",
+      "license": "Apache-2.0",
+      "advisories_page": "https://github.com/CosmWasm/cosmwasm/security/advisories",
+      "known_issues": [
+        {
+          "id": "GHSA-8724-5xmm-w5xq",
+          "title": "pow and neg on the standard library's integers wrap instead of failing",
+          "severity": "low",
+          "fixed_in": "v2.0.2",
+          "source": "https://github.com/CosmWasm/cosmwasm/security/advisories/GHSA-8724-5xmm-w5xq",
+          "files": [
+            "packages/std/src/math/int64.rs",
+            "packages/std/src/math/int128.rs",
+            "packages/std/src/math/int256.rs",
+            "packages/std/src/math/int512.rs",
+            "packages/std/src/math/uint64.rs",
+            "packages/std/src/math/uint128.rs",
+            "packages/std/src/math/uint256.rs",
+            "packages/std/src/math/uint512.rs"
+          ],
+          "location_version": "v2.0.1",
+          "location_source": "fix commit 607e7fc7",
+          "class": "arithmetic"
+        },
+        {
+          "id": "GHSA-rg2q-2jh9-447q",
+          "title": "Some Wasm operations cost far less gas than the time they take",
+          "severity": "moderate",
+          "fixed_in": "v2.0.5",
+          "source": "https://github.com/CosmWasm/cosmwasm/security/advisories/GHSA-rg2q-2jh9-447q",
+          "files": [
+            "packages/vm/src/wasm_backend/engine.rs",
+            "packages/vm/src/instance.rs"
+          ],
+          "location_version": "v2.0.1",
+          "location_source": "fix commit 5bef1c58",
+          "class": "resource-exhaustion"
+        },
+        {
+          "id": "GHSA-vmqh-5232-v43r",
+          "title": "A bad section length in a batch verification call panics the VM",
+          "severity": "moderate",
+          "fixed_in": "v2.0.7",
+          "source": "https://github.com/CosmWasm/cosmwasm/security/advisories/GHSA-vmqh-5232-v43r",
+          "files": [
+            "packages/vm/src/sections.rs",
+            "packages/vm/src/imports.rs"
+          ],
+          "location_version": "v2.0.1",
+          "location_source": "fix commit f63429ca",
+          "class": "untrusted-input-panic"
+        },
+        {
+          "id": "GHSA-2q97-m5rc-p3gp",
+          "title": "Gas metering misses work that a contract can trigger",
+          "severity": "moderate",
+          "fixed_in": "v2.0.7",
+          "source": "https://github.com/CosmWasm/cosmwasm/security/advisories/GHSA-2q97-m5rc-p3gp",
+          "files": [
+            "packages/vm/src/wasm_backend/engine.rs",
+            "packages/vm/src/instance.rs",
+            "packages/vm/src/modules/file_system_cache.rs"
+          ],
+          "location_version": "v2.0.1",
+          "location_source": "fix commit 0e70bd83",
+          "class": "resource-exhaustion"
+        },
+        {
+          "id": "GHSA-mx2j-7cmv-353c",
+          "title": "Memory reads and writes by host functions are not charged",
+          "severity": "moderate",
+          "fixed_in": "v2.0.9",
+          "source": "https://github.com/CosmWasm/cosmwasm/security/advisories/GHSA-mx2j-7cmv-353c",
+          "files": [
+            "packages/vm/src/environment.rs",
+            "packages/vm/src/imports.rs",
+            "packages/vm/src/instance.rs",
+            "packages/vm/src/memory.rs"
+          ],
+          "location_version": "v2.0.1",
+          "location_source": "fix commit d6143b0a",
+          "class": "resource-exhaustion"
+        }
+      ],
+      "crypto_inventory": [
+        {
+          "algorithm": "ECDSA on secp256k1",
+          "family": "signature",
+          "match": [
+            "secp256k1"
+          ],
+          "evidence_file": "packages/crypto/Cargo.toml",
+          "evidence_token": "k256"
+        },
+        {
+          "algorithm": "Ed25519",
+          "family": "signature",
+          "match": [
+            "ed25519"
+          ],
+          "evidence_file": "packages/crypto/Cargo.toml",
+          "evidence_token": "ed25519-zebra"
+        }
+      ]
+    },
+    {
+      "name": "kora",
+      "kind": "wallet",
+      "languages": [
+        "rust"
+      ],
+      "repository": "https://github.com/solana-foundation/kora.git",
+      "tag": "v2.0.4",
+      "commit": "a2ac0df5ffb786b6f4dd5de12fadb6c7088ab9db",
+      "license": "MIT",
+      "advisories_page": "https://github.com/solana-foundation/kora/security/advisories",
+      "known_issues": [
+        {
+          "id": "GHSA-725g-w329-g7qr",
+          "title": "A payment is credited in full although the token program withholds a transfer fee",
+          "severity": "moderate",
+          "fixed_in": "v2.0.5",
+          "source": "https://github.com/solana-foundation/kora/security/advisories/GHSA-725g-w329-g7qr",
+          "files": [
+            "crates/lib/src/token/token.rs"
+          ],
+          "location_version": "v2.0.4",
+          "location_source": "advisory",
+          "class": "business-logic"
+        },
+        {
+          "id": "GHSA-x442-m7cc-hr92",
+          "title": "Unknown instruction types skip the fee payer policy",
+          "severity": "moderate",
+          "fixed_in": "v2.0.5",
+          "source": "https://github.com/solana-foundation/kora/security/advisories/GHSA-x442-m7cc-hr92",
+          "files": [
+            "crates/lib/src/transaction/instruction_util.rs"
+          ],
+          "location_version": "v2.0.4",
+          "location_source": "advisory",
+          "class": "input-validation"
+        }
+      ],
+      "crypto_inventory": [
+        {
+          "algorithm": "ECDSA on P-256",
+          "family": "signature",
+          "match": [
+            "p-256",
+            "p256"
+          ],
+          "evidence_file": "crates/lib/Cargo.toml",
+          "evidence_token": "p256"
+        }
+      ]
+    },
+    {
+      "name": "cggmp21",
+      "kind": "threshold-signing",
+      "languages": [
+        "rust"
+      ],
+      "repository": "https://github.com/LFDT-Lockness/cggmp21.git",
+      "tag": "v0.6.2",
+      "commit": "8e279363a84b72632d22cf14151f877223bc8737",
+      "license": "MIT OR Apache-2.0",
+      "advisories_page": "https://github.com/LFDT-Lockness/cggmp21/security/advisories",
+      "known_issues": [
+        {
+          "id": "GHSA-8frv-q972-9rq5",
+          "title": "Presignatures with a late derivation path or a raw hash allow signature forgery",
+          "severity": "high",
+          "fixed_in": "cggmp24 0.7.0-alpha.2",
+          "source": "https://github.com/LFDT-Lockness/cggmp21/security/advisories/GHSA-8frv-q972-9rq5",
+          "files": [
+            "cggmp21/src/signing.rs"
+          ],
+          "location_version": "v0.6.2",
+          "location_source": "fix commit 9d98157e",
+          "class": "signature-verification"
+        }
+      ],
+      "crypto_inventory": [
+        {
+          "algorithm": "Threshold ECDSA on secp256k1",
+          "family": "signature",
+          "match": [
+            "secp256k1"
+          ],
+          "evidence_file": "cggmp21/Cargo.toml",
+          "evidence_token": "curve-secp256k1"
+        }
+      ]
+    },
+    {
+      "name": "graph-contracts",
+      "kind": "contracts",
+      "languages": [
+        "solidity"
+      ],
+      "repository": "https://github.com/graphprotocol/contracts.git",
+      "tag": "v6.0.0",
+      "commit": "1879bd32f945fcc20d48b8cd17f8adb37d51920a",
+      "license": "GPL-2.0-or-later",
+      "advisories_page": "https://github.com/graphprotocol/contracts/security/advisories",
+      "known_issues": [
+        {
+          "id": "GHSA-7477-q5g6-cj48",
+          "title": "Rounding down lets an indexer unstake in small steps without a longer thawing period",
+          "severity": "critical",
+          "fixed_in": "6.2.1",
+          "source": "https://github.com/graphprotocol/contracts/security/advisories/GHSA-7477-q5g6-cj48",
+          "files": [
+            "packages/contracts/contracts/staking/libs/MathUtils.sol",
+            "packages/contracts/contracts/staking/libs/Stakes.sol"
+          ],
+          "location_version": "v6.0.0",
+          "location_source": "fix commit 25d07528",
+          "class": "arithmetic"
+        },
+        {
+          "id": "GHSA-p4j4-4h8c-rrc6",
+          "title": "Small deposits round the curation tax down to zero",
+          "severity": "high",
+          "fixed_in": "6.2.1",
+          "source": "https://github.com/graphprotocol/contracts/security/advisories/GHSA-p4j4-4h8c-rrc6",
+          "files": [
+            "packages/contracts/contracts/l2/curation/L2Curation.sol"
+          ],
+          "location_version": "v6.0.0",
+          "location_source": "advisory",
+          "class": "arithmetic"
+        },
+        {
+          "id": "GHSA-2m28-f5xf-2vff",
+          "title": "Publishing a new version has no slippage limit, so an attacker can inflate the pool first",
+          "severity": "low",
+          "fixed_in": "deploy/mainnet/2026-09-18/security-fixes",
+          "source": "https://github.com/graphprotocol/contracts/security/advisories/GHSA-2m28-f5xf-2vff",
+          "files": [
+            "packages/contracts/contracts/l2/discovery/L2GNS.sol"
+          ],
+          "location_version": "v6.0.0",
+          "location_source": "advisory and fix commit 2564ebfe",
+          "class": "front-running"
+        }
+      ],
+      "crypto_inventory": [
+        {
+          "algorithm": "ECDSA on secp256k1 (ecrecover)",
+          "family": "signature",
+          "match": [
+            "secp256k1"
+          ],
+          "evidence_file": "packages/contracts/contracts/discovery/erc1056/EthereumDIDRegistry.sol",
+          "evidence_token": "ecrecover"
+        }
+      ]
+    },
+    {
+      "name": "tbtc-v2",
+      "kind": "contracts",
+      "languages": [
+        "solidity"
+      ],
+      "repository": "https://github.com/threshold-network/tbtc-v2.git",
+      "tag": "solidity/v1.5.1",
+      "commit": "7d3c8da8a47ecb215df97b404f48bf9aaac6fb11",
+      "license": "GPL-3.0-only",
+      "advisories_page": "https://github.com/threshold-network/tbtc-v2/security/advisories",
+      "known_issues": [
+        {
+          "id": "GHSA-wg2x-rv86-mmpx",
+          "title": "A Bitcoin Merkle proof can prove a transaction that does not exist",
+          "severity": "high",
+          "fixed_in": "solidity/v1.5.2",
+          "source": "https://github.com/threshold-network/tbtc-v2/security/advisories/GHSA-wg2x-rv86-mmpx",
+          "files": [
+            "solidity/contracts/bridge/BitcoinTx.sol"
+          ],
+          "location_version": "solidity/v1.5.1",
+          "location_source": "fix commit ea536080",
+          "class": "proof-verification"
+        },
+        {
+          "id": "GHSA-8986-v76q-8vr2",
+          "title": "A pay-to-pubkey-hash output that wraps a script hash is accepted as a deposit",
+          "severity": "high",
+          "fixed_in": "solidity/v1.8.2",
+          "source": "https://github.com/threshold-network/tbtc-v2/security/advisories/GHSA-8986-v76q-8vr2",
+          "files": [
+            "solidity/contracts/bridge/Deposit.sol"
+          ],
+          "location_version": "solidity/v1.5.1",
+          "location_source": "fix commit 795dd513",
+          "class": "input-validation"
+        }
+      ],
+      "crypto_inventory": [
+        {
+          "algorithm": "ECDSA on secp256k1 (ecrecover)",
+          "family": "signature",
+          "match": [
+            "secp256k1"
+          ],
+          "evidence_file": "solidity/contracts/bank/Bank.sol",
+          "evidence_token": "ecrecover"
+        }
+      ]
+    },
+    {
+      "name": "modular-account",
+      "kind": "contracts",
+      "languages": [
+        "solidity"
+      ],
+      "repository": "https://github.com/alchemyplatform/modular-account.git",
+      "tag": "v2.0.0",
+      "commit": "bd75c9eca7ff5a66aaebc3cf2dab43ddc4622482",
+      "license": "GPL-3.0-or-later",
+      "advisories_page": "https://github.com/alchemyplatform/modular-account/security/advisories",
+      "known_issues": [
+        {
+          "id": "GHSA-jhp7-7cq9-m4pv",
+          "title": "A session key can skip the allowlist by calling through executeUserOp",
+          "severity": "low",
+          "fixed_in": "v2.0.1",
+          "source": "https://github.com/alchemyplatform/modular-account/security/advisories/GHSA-jhp7-7cq9-m4pv",
+          "files": [
+            "src/modules/permissions/AllowlistModule.sol"
+          ],
+          "location_version": "v2.0.0",
+          "location_source": "advisory and fix commit 5e6f540",
+          "class": "access-control"
+        },
+        {
+          "id": "GHSA-56r6-ccm5-8hg3",
+          "title": "Security fix in the factory's older account deployment functions",
+          "severity": "high",
+          "fixed_in": "v2.0.1",
+          "source": "https://github.com/alchemyplatform/modular-account/security/advisories/GHSA-56r6-ccm5-8hg3",
+          "files": [
+            "src/factory/AccountFactory.sol"
+          ],
+          "location_version": "v2.0.0",
+          "location_source": "advisory",
+          "class": "business-logic"
+        }
+      ],
+      "crypto_inventory": [
+        {
+          "algorithm": "ECDSA on secp256k1",
+          "family": "signature",
+          "match": [
+            "secp256k1"
+          ],
+          "evidence_file": "src/modules/validation/SingleSignerValidationModule.sol",
+          "evidence_token": "ECDSA.tryRecover"
+        },
+        {
+          "algorithm": "WebAuthn signatures on P-256",
+          "family": "signature",
+          "match": [
+            "p-256",
+            "p256"
+          ],
+          "evidence_file": "src/modules/validation/WebAuthnValidationModule.sol",
+          "evidence_token": "WebAuthn.verify"
+        }
+      ]
+    },
+    {
+      "name": "ens-contracts",
+      "kind": "contracts",
+      "languages": [
+        "solidity"
+      ],
+      "repository": "https://github.com/ensdomains/ens-contracts.git",
+      "tag": "0.0.21",
+      "commit": "0b6f79ece082234c56a532b4c6fe983ea8e9e24b",
+      "license": "MIT",
+      "advisories_page": "https://github.com/ensdomains/ens-contracts/security/advisories",
+      "known_issues": [
+        {
+          "id": "GHSA-rrxv-q8m4-wch3",
+          "title": "A very large renewal duration overflows and shortens a name's registration",
+          "severity": "moderate",
+          "fixed_in": "0.0.22",
+          "source": "https://github.com/ensdomains/ens-contracts/security/advisories/GHSA-rrxv-q8m4-wch3",
+          "files": [
+            "contracts/ethregistrar/BaseRegistrarImplementation.sol"
+          ],
+          "location_version": "0.0.21",
+          "location_source": "advisory",
+          "class": "arithmetic"
+        }
+      ],
+      "crypto_inventory": [
+        {
+          "algorithm": "RSA (DNSSEC)",
+          "family": "signature",
+          "match": [
+            "rsa"
+          ],
+          "evidence_file": "contracts/dnssec-oracle/algorithms/RSAVerify.sol",
+          "evidence_token": "RSAVerify"
+        },
+        {
+          "algorithm": "ECDSA on P-256 (DNSSEC)",
+          "family": "signature",
+          "match": [
+            "p-256",
+            "p256"
+          ],
+          "evidence_file": "contracts/dnssec-oracle/algorithms/P256SHA256Algorithm.sol",
+          "evidence_token": "P256SHA256Algorithm"
+        }
+      ]
+    },
+    {
+      "name": "risc0-ethereum",
+      "kind": "contracts",
+      "languages": [
+        "solidity",
+        "rust"
+      ],
+      "repository": "https://github.com/risc0/risc0-ethereum.git",
+      "tag": "v2.1.0",
+      "commit": "c09ee29b386d2b1486724509868d1115db36929f",
+      "license": "Apache-2.0",
+      "advisories_page": "https://github.com/risc0/risc0-ethereum/security/advisories",
+      "known_issues": [
+        {
+          "id": "GHSA-gjv3-89hh-9xq2",
+          "title": "Steel accepts a commitment whose digest is zero",
+          "severity": "low",
+          "fixed_in": "v2.1.1",
+          "source": "https://github.com/risc0/risc0-ethereum/security/advisories/GHSA-gjv3-89hh-9xq2",
+          "files": [
+            "contracts/src/steel/Steel.sol"
+          ],
+          "location_version": "v2.1.0",
+          "location_source": "advisory",
+          "class": "input-validation"
+        }
+      ],
+      "crypto_inventory": [
+        {
+          "algorithm": "Groth16 proofs over BN254",
+          "family": "zero-knowledge proof",
+          "match": [
+            "groth16",
+            "bn254"
+          ],
+          "evidence_file": "contracts/src/groth16/Groth16Verifier.sol",
+          "evidence_token": "Groth16Verifier"
+        }
+      ]
+    },
+    {
+      "name": "ens-contracts-v2",
+      "kind": "contracts",
+      "languages": [
+        "solidity"
+      ],
+      "repository": "https://github.com/ensdomains/contracts-v2.git",
+      "tag": "v2-mainnet-deployment-1",
+      "commit": "62778d80038e50cb23514eab1b7d66ceb8a41e1c",
+      "license": "MIT",
+      "advisories_page": "https://github.com/ensdomains/contracts-v2/security/advisories",
+      "known_issues": [
+        {
+          "id": "GHSA-m7cr-r892-qq3f",
+          "title": "A wrapper registry always reports itself as emancipated, whatever its root roles",
+          "severity": "moderate",
+          "fixed_in": "v1.0.0",
+          "source": "https://github.com/ensdomains/contracts-v2/security/advisories/GHSA-m7cr-r892-qq3f",
+          "files": [
+            "contracts/src/registry/WrapperRegistry.sol"
+          ],
+          "location_version": "v2-mainnet-deployment-1",
+          "location_source": "advisory",
+          "class": "access-control"
+        },
+        {
+          "id": "GHSA-hvjh-4754-24cj",
+          "title": "Roles added from the root after a sale block safe transfers of the name",
+          "severity": "moderate",
+          "fixed_in": "v1.0.0",
+          "source": "https://github.com/ensdomains/contracts-v2/security/advisories/GHSA-hvjh-4754-24cj",
+          "files": [
+            "contracts/src/registry/PermissionedRegistry.sol",
+            "contracts/src/registry/libraries/RegistryRolesLib.sol"
+          ],
+          "location_version": "v2-mainnet-deployment-1",
+          "location_source": "fix pull request 483",
+          "class": "access-control"
+        },
+        {
+          "id": "GHSA-67r7-3h9v-xpwx",
+          "title": "A parent's root admin can change a child's token ID and strand it in escrow",
+          "severity": "moderate",
+          "fixed_in": "v1.0.1",
+          "source": "https://github.com/ensdomains/contracts-v2/security/advisories/GHSA-67r7-3h9v-xpwx",
+          "files": [
+            "contracts/src/registry/PermissionedRegistry.sol",
+            "contracts/src/registry/WrapperRegistry.sol"
+          ],
+          "location_version": "v2-mainnet-deployment-1",
+          "location_source": "advisory",
+          "class": "access-control"
+        },
+        {
+          "id": "GHSA-m38m-f6mf-qm3f",
+          "title": "Roles planted during the mint callback survive a new registration",
+          "severity": "critical",
+          "fixed_in": "v1.0.1",
+          "source": "https://github.com/ensdomains/contracts-v2/security/advisories/GHSA-m38m-f6mf-qm3f",
+          "files": [
+            "contracts/src/registry/PermissionedRegistry.sol"
+          ],
+          "location_version": "v2-mainnet-deployment-1",
+          "location_source": "advisory",
+          "class": "reentrancy"
+        },
+        {
+          "id": "GHSA-p426-c77m-6jmg",
+          "title": "A session authorization can be replayed to enable an unrestricted session",
+          "severity": "critical",
+          "fixed_in": "v2.0.2",
+          "source": "https://github.com/ensdomains/contracts-v2/security/advisories/GHSA-p426-c77m-6jmg",
+          "files": [
+            "contracts/src/hca/libraries/HCASmartSessionLib.sol"
+          ],
+          "location_version": "v2-mainnet-deployment-1",
+          "location_source": "advisory and fix commit 15e234c",
+          "class": "signature-verification"
+        }
+      ],
+      "crypto_inventory": [
+        {
+          "algorithm": "ECDSA on secp256k1 (ecrecover)",
+          "family": "signature",
+          "match": [
+            "secp256k1"
+          ],
+          "evidence_file": "contracts/src/hca/libraries/HCASignatureLib.sol",
+          "evidence_token": "ecrecover"
+        }
+      ]
+    }
+  ],
+  "excluded_issues": [
+    {
+      "project": "nimiq",
+      "id": "GHSA-49xc-52mp-cc9j",
+      "reason": "the advisory names no fixed release"
+    },
+    {
+      "project": "ckb",
+      "id": "GHSA-45p7-c959-rgcm",
+      "reason": "neither the advisory nor a linked fix says where the bug is"
+    },
+    {
+      "project": "ckb",
+      "id": "GHSA-9mfc-chwf-7whf",
+      "reason": "neither the advisory nor a linked fix says where the bug is"
+    },
+    {
+      "project": "ckb",
+      "id": "GHSA-p2gm-ffr3-w2xw",
+      "reason": "neither the advisory nor a linked fix says where the bug is"
+    },
+    {
+      "project": "ckb",
+      "id": "GHSA-84x2-2qv6-qg56",
+      "reason": "the fix is already in the pinned commit"
+    },
+    {
+      "project": "ckb",
+      "id": "GHSA-wjxc-pjx9-4wvm",
+      "reason": "the bug is in a dependency"
+    },
+    {
+      "project": "ckb",
+      "id": "GHSA-2969-8hh9-57jc",
+      "reason": "duplicate of GHSA-48vq-8jqv-gm6f"
+    },
+    {
+      "project": "ckb",
+      "id": "GHSA-cw98-cx2m-9qqg",
+      "reason": "duplicate of GHSA-45p7-c959-rgcm"
+    },
+    {
+      "project": "ckb",
+      "id": "GHSA-8gjm-h3xj-mp6w",
+      "reason": "duplicate of GHSA-v666-6w97-pcwm"
+    },
+    {
+      "project": "cosmwasm",
+      "id": "GHSA-cg8r-jwg7-r2x4",
+      "reason": "neither the advisory nor a linked fix says where the bug is"
+    },
+    {
+      "project": "cggmp21",
+      "id": "GHSA-m95p-425x-x889",
+      "reason": "the bug is in a dependency"
+    },
+    {
+      "project": "graph-contracts",
+      "id": "GHSA-vwc3-x7v2-22x3",
+      "reason": "the advisory names no fixed release"
+    },
+    {
+      "project": "graph-contracts",
+      "id": "GHSA-r4rr-pwp3-f7wc",
+      "reason": "the advisory names no fixed release"
+    },
+    {
+      "project": "graph-contracts",
+      "id": "GHSA-qx35-rc5x-x39r",
+      "reason": "the affected package is not in the pinned commit"
+    },
+    {
+      "project": "tbtc-v2",
+      "id": "GHSA-54q9-r92x-944r",
+      "reason": "fixed before the pinned release"
+    },
+    {
+      "project": "ens-contracts",
+      "id": "GHSA-c6rr-7pmc-73wc",
+      "reason": "the advisory names no fixed release"
+    }
+  ]
+}

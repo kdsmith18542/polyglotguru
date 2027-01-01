@@ -1,4 +1,4 @@
-//! Evidence-backed cross-language bridge extraction for Phase 2:
+//! Evidence-backed cross-language bridge extraction:
 //! HTTP/OpenAPI (JSON + YAML), Protobuf/gRPC, C-ABI FFI, message queues,
 //! shared configuration and generated-code provenance.
 //!
@@ -74,7 +74,7 @@ pub(crate) struct EndpointRecord {
     pub(crate) evidence: ExtractedEvidence,
 }
 
-/// Run all registered Phase 2 bridge extractors and return a deterministic,
+/// Run all registered bridge extractors and return a deterministic,
 /// deduplicated list.
 pub fn extract_all_bridges(
     sources: &[SourceFile<'_>],

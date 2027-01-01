@@ -1,6 +1,6 @@
 # cryptosec-economic-basic fixture
 
-Synthetic fixture for the Phase 7 economic/value-flow rules
+Synthetic fixture for the economic and value-flow rules
 (`SOL-ECON-001`, `SOL-ECON-002`, `SOL-ECON-003`). It is never compiled or run.
 
 - `contracts/Treasury.sol` has one positive case per rule: an unbounded

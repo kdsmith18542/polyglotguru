@@ -4,7 +4,7 @@ name: release
 # packaged, cross-verified and tested for the newest push to the default branch;
 # nothing is rebuilt here. Leave publish unticked to rehearse every check
 # without creating a tag or release. With publish ticked it creates a *draft*
-# GitHub release so the owner can verify/sign SHA256SUMS offline before making
+# GitHub release so a maintainer can verify/sign SHA256SUMS offline before making
 # the release public (see docs/RELEASE-SIGNING.md).
 on:
   workflow_dispatch:
@@ -174,7 +174,7 @@ jobs:
             echo
             cat release/changelog-section.md
             echo
-            echo "Releases are signed offline by the owner; see \`docs/RELEASE-SIGNING.md\`."
+            echo "Releases are signed offline; see \`docs/RELEASE-SIGNING.md\`."
           } > release/notes.md
           cat release/notes.md >> "$GITHUB_STEP_SUMMARY"
 

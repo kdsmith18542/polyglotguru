@@ -9,5 +9,4 @@ module. It is read passively or scanned; nothing in it is compiled or executed.
 - `threat-model.json` is a synthetic project-specific threat model input fixture.
 - `slither.json` and `slither.sarif` are recorded-format analyzer fixtures, not
   claims about a live audit of the contract.
-- The module must emit static candidates only and must not describe the output
-  as a completed professional audit.
+- Findings must stay candidates.

@@ -37,6 +37,12 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
 - Solidity rules for malleable signatures, unchecked calldata suffixes, parallel
   arrays, unbounded fees and rates, division before multiplication and
   `msg.value` in loops.
+- Solidity rules for unread proof elements (`SOL-PROOF-001`), proxy admin
+  functions that shadow the implementation (`SOL-PROXY-001`) and records owned by
+  whoever writes them first (`SOL-FRONTRUN-001`).
+- Rust rules for verification jobs without a limit (`RUST-JOBS-001`), peer loops
+  that never yield (`RUST-STARVE-001`) and chain state copied whole
+  (`RUST-COPY-001`).
 - A post-quantum cryptography inventory (`PQC-INV-001`) with an exposure tier
   for each use.
 

@@ -28,7 +28,7 @@ const FUNCTION_KINDS: &[&str] = &[
     "fallback_receive_definition",
 ];
 
-const COMPARISONS: &[&str] = &["==", "!=", "<", ">", "<=", ">="];
+pub(crate) const COMPARISONS: &[&str] = &["==", "!=", "<", ">", "<=", ">="];
 
 pub(crate) fn check(file: &FileRecord, source: &str) -> Vec<Hit> {
     if is_test_path(&file.path) {
@@ -50,26 +50,27 @@ pub(crate) fn check(file: &FileRecord, source: &str) -> Vec<Hit> {
         divide_before_multiply(function.body, source, &mut hits);
         msg_value_in_loop(function, source, &mut hits);
     }
+    crate::solidity_protocol::check(root, &functions, source, &mut hits);
     hits
 }
 
 /// One function, modifier, constructor, fallback or receive with a body.
-struct Function<'t> {
-    name: String,
+pub(crate) struct Function<'t> {
+    pub name: String,
     /// True for `function` definitions only, not constructors, modifiers,
     /// fallbacks or receives.
-    is_function: bool,
+    pub is_function: bool,
     /// Public, external or an implicit entry point; internal and private
     /// functions are only reached through a caller.
-    entry_point: bool,
+    pub entry_point: bool,
     /// Parameter names in order; `None` for an unnamed parameter.
-    parameters: Vec<Option<String>>,
+    pub parameters: Vec<Option<String>>,
     /// Parameters declared with an array type (`T[]`, `T[n]`).
-    arrays: BTreeSet<String>,
-    body: Node<'t>,
+    pub arrays: BTreeSet<String>,
+    pub body: Node<'t>,
 }
 
-fn functions<'t>(root: Node<'t>, source: &str) -> Vec<Function<'t>> {
+pub(crate) fn functions<'t>(root: Node<'t>, source: &str) -> Vec<Function<'t>> {
     let mut out = Vec::new();
     walk(root, |node, _| {
         if !FUNCTION_KINDS.contains(&node.kind()) {
@@ -135,7 +136,7 @@ pub(crate) fn is_test_path(path: &str) -> bool {
 }
 
 /// Strip the `expression` wrappers the Solidity grammar puts around values.
-fn unwrap(mut node: Node<'_>) -> Node<'_> {
+pub(crate) fn unwrap(mut node: Node<'_>) -> Node<'_> {
     while node.kind() == "expression" && node.named_child_count() == 1 {
         match node.named_child(0) {
             Some(child) => node = child,
@@ -145,7 +146,7 @@ fn unwrap(mut node: Node<'_>) -> Node<'_> {
     node
 }
 
-fn operator<'a>(node: Node<'_>, source: &'a str) -> &'a str {
+pub(crate) fn operator<'a>(node: Node<'_>, source: &'a str) -> &'a str {
     node.child_by_field_name("operator")
         .map(|op| text(op, source))
         .unwrap_or_default()
@@ -438,7 +439,7 @@ fn parallel_arrays(
 }
 
 /// Locals holding an array's length: `uint256 n = a.length;` -> n: a.
-fn length_aliases(body: Node<'_>, source: &str) -> BTreeMap<String, String> {
+pub(crate) fn length_aliases(body: Node<'_>, source: &str) -> BTreeMap<String, String> {
     let mut aliases = BTreeMap::new();
     walk(body, |node, _| {
         if node.kind() == "variable_declaration_statement" {
@@ -464,7 +465,7 @@ fn length_aliases(body: Node<'_>, source: &str) -> BTreeMap<String, String> {
     aliases
 }
 
-fn length_target(
+pub(crate) fn length_target(
     node: Node<'_>,
     source: &str,
     aliases: &BTreeMap<String, String>,
@@ -518,7 +519,7 @@ fn lengths_tied(body: Node<'_>, a: &str, b: &str, source: &str) -> bool {
     tied
 }
 
-fn call_arguments(call: Node<'_>, source: &str) -> Vec<String> {
+pub(crate) fn call_arguments(call: Node<'_>, source: &str) -> Vec<String> {
     let mut cursor = call.walk();
     call.children(&mut cursor)
         .filter(|child| child.kind() == "call_argument")

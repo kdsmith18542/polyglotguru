@@ -18,7 +18,9 @@ mod pqc;
 mod risk;
 mod rust;
 mod solidity;
+mod solidity_protocol;
 mod syntax;
+mod work;
 
 pub use risk::risky_rust_area;
 
@@ -522,7 +524,7 @@ pub(crate) fn is_cargo_manifest(path: &str) -> bool {
 fn not_checked() -> Vec<String> {
     vec![
         "security rules for Python and TypeScript (only the post-quantum inventory runs for them)".to_string(),
-        "Solidity: only signature encodings, calldata suffixes, parallel array lengths and three syntax-local economic checks (unbounded setters, divide-before-multiply, msg.value in loops) are checked; economic findings are candidates, not confirmed losses or financial advice, and Solidity test, mock and script paths are skipped".to_string(),
+        "Solidity: only signature encodings, calldata suffixes, parallel array lengths, unread proof elements, proxy admin functions, first-writer ownership and three syntax-local economic checks (unbounded setters, divide-before-multiply, msg.value in loops) are checked; economic findings are candidates, not confirmed losses or financial advice, and Solidity test, mock and script paths are skipped".to_string(),
         "data flow beyond one function; untrusted input is recognised by parameter names and types. RUST-UNVERIFIED-001 follows verification calls through same-crate functions and callers across the Cargo workspace by name only (no traits, generics, macros, struct fields or renamed values)".to_string(),
         "call graph: findings are not ranked by reachability".to_string(),
         "collection limits enforced in another file, by a bounded channel or by the protocol are not seen by RUST-UNBOUNDED-001; Rust test helpers and mocks are skipped by it".to_string(),
@@ -571,6 +573,24 @@ pub fn rules() -> Vec<RuleInfo> {
             "Release builds wrap on overflow unless overflow-checks is enabled. Use checked_add, checked_sub or checked_mul and handle None, or saturating_* where clamping is correct.",
         ),
         rule(
+            work::COPY,
+            "chain-state-copied-whole",
+            "resource-exhaustion",
+            Severity::Low,
+            &["rust"],
+            "A cloneable state struct is copied with self.clone(), and at least two of its maps or sets gain an entry per item of each block, transaction or message.",
+            "Copies kept for forks or snapshots multiply the memory one large input takes. Share entries between copies with an immutable map or Arc, or cap the total entries across copies. How many copies are kept is not seen, so treat each finding as a question for a reviewer.",
+        ),
+        rule(
+            work::JOBS,
+            "unlimited-verification-jobs",
+            "resource-exhaustion",
+            Severity::Low,
+            &["rust"],
+            "A function starts a thread-pool job that verifies one input item, with no semaphore or other limit on how many jobs run or wait.",
+            "Take a semaphore permit before spawning and hold it inside the job, so dropping the future does not release it early. Limits set by a caller or a service layer are not seen, so treat each finding as a question for a reviewer.",
+        ),
+        rule(
             rust::NONDET,
             "nondeterminism-in-consensus-code",
             "determinism",
@@ -596,6 +616,15 @@ pub fn rules() -> Vec<RuleInfo> {
             &["rust"],
             "A type that holds key material derives Debug, so {:?} and log lines print the secret.",
             "Implement Debug by hand with the secret redacted, and zeroize the secret on drop (for example with the zeroize crate).",
+        ),
+        rule(
+            work::STARVE,
+            "peer-loop-never-yields",
+            "denial-of-service",
+            Severity::Low,
+            &["rust"],
+            "A loop in networking code takes messages from a stream and never yields to the async scheduler.",
+            "Call tokio::task::coop::consume_budget().await once per iteration. Loops that always wait on a socket, channel or timer between messages already yield, and the rule does not see that, so treat each finding as a question for a reviewer.",
         ),
         rule(
             bounds::UNBOUNDED,
@@ -668,6 +697,33 @@ pub fn rules() -> Vec<RuleInfo> {
             &["solidity"],
             "msg.value is read inside a loop in a function that also transfers or credits value.",
             "The call's total value is constant, so using it on every iteration can credit or forward more value than the call received. Sum the per-iteration amounts, compare the sum with msg.value, and pass each amount explicitly.",
+        ),
+        rule(
+            solidity_protocol::FIRST_WRITER,
+            "first-writer-owns-record",
+            "front-running",
+            Severity::Medium,
+            &["solidity"],
+            "A record's key is a hash that leaves out the caller, and the first account to write the record becomes its owner.",
+            "Anyone who sees the transaction first can submit the same inputs and take the record. Include msg.sender in the hash, or check that the inputs name the caller. A check made in another contract file is not seen.",
+        ),
+        rule(
+            solidity_protocol::PROOF,
+            "proof-elements-not-consumed",
+            "proof-verification",
+            Severity::Medium,
+            &["solidity"],
+            "A proof array is read through a cursor, and nothing checks that the cursor reaches the end of the array.",
+            "Require that every proof element was used before accepting the computed root, for example require(proofPos == proof.length).",
+        ),
+        rule(
+            solidity_protocol::PROXY,
+            "proxy-admin-function-shadows-implementation",
+            "proxy",
+            Severity::Low,
+            &["solidity"],
+            "External functions with arguments sit behind a modifier that delegates to the implementation for everyone but the admin.",
+            "Solidity decodes the arguments before the modifier runs, so an implementation function with the same selector can become unreachable. Dispatch the admin functions on msg.sig inside the fallback, as OpenZeppelin Contracts does since 4.8.3.",
         ),
         rule(
             solidity::SIG,

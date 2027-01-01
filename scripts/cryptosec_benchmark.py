@@ -92,15 +92,15 @@ RULES_BY_CLASS: dict[str, tuple[str, ...]] = {
     "access-control": ("SOL-CALLDATA-001",),
     "consensus-logic": (),
     "data-authenticity": ("RUST-UNVERIFIED-001",),
-    "denial-of-service": ("RUST-UNBOUNDED-001",),
+    "denial-of-service": ("RUST-UNBOUNDED-001", "RUST-STARVE-001"),
     "error-handling": (),
-    "front-running": (),
+    "front-running": ("SOL-FRONTRUN-001",),
     "input-validation": ("SOL-ARRAYS-001",),
-    "proof-verification": (),
-    "proxy": (),
-    "resource-exhaustion": ("RUST-UNBOUNDED-001",),
+    "proof-verification": ("SOL-PROOF-001",),
+    "proxy": ("SOL-PROXY-001",),
+    "resource-exhaustion": ("RUST-UNBOUNDED-001", "RUST-COPY-001", "RUST-JOBS-001"),
     "signature-verification": ("SOL-SIG-001", "RUST-UNVERIFIED-001"),
-    "uncontrolled-recursion": (),
+    "uncontrolled-recursion": ("RUST-JOBS-001",),
 }
 
 

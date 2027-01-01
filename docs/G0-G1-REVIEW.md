@@ -37,7 +37,7 @@ G0 does not authorize Phase 4–9 or hosted work.
 ## G1 — Phase 1 Rust vertical slice
 
 **Decision: PASSED (2026-12-05).**  
-Hosted CI run: https://github.com/kdsmith18542/pcara/actions/runs/47562189644  
+Hosted CI run: https://github.com/kdsmith18542/polyglotguru/actions/runs/47562189644
 All jobs green: Rust workspace (fmt, clippy, 51 tests, release build,
 doctor, all four fixture scans/validations), MSRV 1.90, and legacy v1
 config/auth policy.
@@ -97,7 +97,7 @@ the corpus remains small and does not claim general accuracy.
 ## Conditions and follow-ups
 
 1. ~~Push the committed branch and make the CI run green.~~ Done:
-   https://github.com/kdsmith18542/pcara/actions/runs/47562189644
+   https://github.com/kdsmith18542/polyglotguru/actions/runs/47562189644
 2. ~~Publish the workflow/run URL in this document.~~ Done above.
 3. ~~Complete R-03 (NOTICE/SBOM) before any public binary release.~~ Done
    2026-12-14 (`NOTICE`, `THIRD_PARTY.md`, `sbom.cdx.json`).

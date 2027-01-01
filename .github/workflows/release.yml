@@ -1,125 +1,236 @@
 name: release
 
+# Manual release workflow. It publishes exactly the archives that CI built,
+# packaged, cross-verified and tested for the newest push to the default branch;
+# nothing is rebuilt here. Leave publish unticked to rehearse every check
+# without creating a tag or release. With publish ticked it creates a *draft*
+# GitHub release so the owner can verify/sign SHA256SUMS offline before making
+# the release public (see docs/RELEASE-SIGNING.md).
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. v0.1.0; must equal v<Cargo.toml workspace version>
+        required: true
+        type: string
+      publish:
+        description: Create the draft GitHub release (false rehearses checks only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: pcara-release
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag }}
+
 jobs:
-  test:
-    name: Test before release
+  check:
+    name: Check CI-built release artifacts
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.ci.outputs.run }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: "1.100.1"
-
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
-
-      - name: Test
-        run: cargo test --workspace --locked
-
-  build:
-    name: Build ${{ matrix.target }}
-    needs: test
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
-            ext: ""
-          - target: aarch64-unknown-linux-gnu
-            os: ubuntu-24.04-arm
-            ext: ""
-          - target: x86_64-apple-darwin
-            os: macos-15-intel
-            ext: ""
-          - target: aarch64-apple-darwin
-            os: macos-15
-            ext: ""
-          - target: x86_64-pc-windows-msvc
-            os: windows-latest
-            ext: ".exe"
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: "1.100.1"
-          targets: ${{ matrix.target }}
-
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.target }}
-
-      - name: Build release binary
-        run: cargo build --release --locked --target ${{ matrix.target }} -p pcara-cli
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Package binary with schemas and checksum
-        shell: bash
+      - name: Find the CI run that tested this commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python scripts/package_release.py \
-            --binary "target/${{ matrix.target }}/release/pcara${{ matrix.ext }}" \
-            --target "${{ matrix.target }}" \
-            --tag "${GITHUB_REF_NAME}" \
-            --output-dir dist
+          fail() { echo "::error::$1"; exit 1; }
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-z.]+)?$ ]]; then
+            fail "$TAG is not a release tag such as v0.1.0."
+          fi
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/ s/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
+          test -n "$version" || fail "Could not read workspace.package.version from Cargo.toml."
+          if [ "$TAG" != "v$version" ]; then
+            fail "TAG=$TAG does not match v<Cargo.toml workspace.package.version> (v$version). Bump Cargo.toml version first."
+          fi
+          default_branch=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)
+          if [ "$GITHUB_REF" != "refs/heads/$default_branch" ]; then
+            fail "Releases are made from the default branch ($default_branch), not $GITHUB_REF."
+          fi
+          run=$(gh run list -R "$GITHUB_REPOSITORY" -w ci.yml -b "$default_branch" -e push -c "$GITHUB_SHA" -s success -L 1 --json databaseId --jq '.[].databaseId')
+          if [ -z "$run" ]; then
+            fail "ci.yml has not passed on $default_branch for $GITHUB_SHA. Wait for CI or rerun it."
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
 
-      - name: Upload release artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: dist-${{ matrix.target }}
-          path: dist/*
+          pattern: pcara-dist-*
+          path: dist
+          merge-multiple: true
+          run-id: ${{ steps.ci.outputs.run }}
+          github-token: ${{ github.token }}
+
+      - name: Verify packages, checksums, tag and changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN: ${{ steps.ci.outputs.run }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          version=${TAG#v}
+          targets=(
+            x86_64-unknown-linux-gnu
+            aarch64-unknown-linux-gnu
+            x86_64-apple-darwin
+            aarch64-apple-darwin
+            x86_64-pc-windows-msvc
+          )
+          for target in "${targets[@]}"; do
+            suffix=".tar.gz"
+            case "$target" in
+              *windows*) suffix=".zip" ;;
+            esac
+            archive="pcara-${TAG}-${target}${suffix}"
+            test -f "dist/$archive" || fail "Missing release archive $archive."
+            test -f "dist/$archive.sha256" || fail "Missing checksum for $archive."
+            (cd dist && sha256sum -c "$archive.sha256") || fail "Checksum mismatch for $archive."
+            ROOT="pcara-${TAG}-${target}" TARGET="$target" python3 - "$archive" <<'PY'
+          import hashlib
+          import os
+          import pathlib
+          import sys
+          import tarfile
+          import zipfile
+
+          archive = pathlib.Path("dist") / sys.argv[1]
+          name = archive.name
+          target = os.environ["TARGET"]
+          root = os.environ["ROOT"]
+          suffix = ".zip" if name.endswith(".zip") else ".tar.gz"
+          if suffix == ".zip":
+              with zipfile.ZipFile(archive) as bundle:
+                  names = set(bundle.namelist())
+          else:
+              with tarfile.open(archive, "r:gz") as bundle:
+                  names = set(bundle.getnames())
+          exe = "pcara.exe" if "windows" in target else "pcara"
+          required = {
+              f"{root}/{exe}",
+              f"{root}/schemas/registry.json",
+              f"{root}/LICENSE",
+              f"{root}/NOTICE",
+              f"{root}/THIRD_PARTY.md",
+              f"{root}/sbom.cdx.json",
+              f"{root}/CHANGELOG.md",
+              f"{root}/README.md",
+          }
+          missing = required - names
+          if missing:
+              raise SystemExit(f"{name} is missing {sorted(missing)}")
+          digest, listed = archive.with_name(name + ".sha256").read_text(encoding="utf-8").strip().split(None, 1)
+          if listed.lstrip("*") != name:
+              raise SystemExit(f"checksum file names {listed}, expected {name}")
+          if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
+              raise SystemExit(f"checksum mismatch for {name}")
+          print(f"verified {name}")
+          PY
+          done
+          (cd dist && cat ./*.sha256 | sort -k2 > SHA256SUMS && sha256sum -c SHA256SUMS) || fail "Combined SHA256SUMS verification failed."
+
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          if grep -qxF "refs/tags/$TAG" <<< "$refs"; then
+            fail "The tag $TAG already exists."
+          fi
+
+          mkdir -p release
+          cp dist/SHA256SUMS release/SHA256SUMS
+          python3 - "$version" > release/changelog-section.md <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          version = sys.argv[1]
+          lines = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8").splitlines()
+          pattern = re.compile(r"^##\s+\[?" + re.escape(version) + r"\]?(?:\s|$)")
+          start = next((i for i, line in enumerate(lines) if pattern.match(line)), None)
+          if start is None:
+              raise SystemExit(f"CHANGELOG.md has no section for {version}")
+          end = next((j for j in range(start + 1, len(lines)) if lines[j].startswith("## ")), len(lines))
+          print("\n".join(lines[start:end]).strip())
+          PY
+          test -s release/changelog-section.md || fail "CHANGELOG.md section for $version is empty."
+          {
+            echo "## PCARA $TAG"
+            echo
+            echo "Built from commit $GITHUB_SHA and tested by [CI run $CI_RUN]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$CI_RUN)."
+            echo
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+            echo
+            cat release/changelog-section.md
+            echo
+            echo "Releases are signed offline by the owner; see \`docs/RELEASE-SIGNING.md\`."
+          } > release/notes.md
+          cat release/notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-metadata
+          path: release
           if-no-files-found: error
 
-  release:
-    name: Publish draft release
-    needs: build
+  publish:
+    name: Create draft GitHub release
+    needs: check
+    if: inputs.publish
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: write
+      actions: read
     steps:
-      - name: Download release artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: dist-*
-          merge-multiple: true
+          pattern: pcara-dist-*
           path: dist
+          merge-multiple: true
+          run-id: ${{ needs.check.outputs.run }}
+          github-token: ${{ github.token }}
 
-      - name: Assemble combined checksums
-        shell: bash
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-metadata
+          path: release
+
+      - name: Verify checksums and create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cat dist/*.sha256 | sort -k2 > dist/SHA256SUMS
-          ls -lh dist
-          cat dist/SHA256SUMS
-
-      - name: Publish draft release
-        uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          generate_release_notes: true
-          files: |
-            dist/*.tar.gz
-            dist/*.zip
-            dist/*.sha256
-            dist/SHA256SUMS
+          fail() { echo "::error::$1"; exit 1; }
+          (cd dist && sha256sum -c ../release/SHA256SUMS) || fail "Release checksum verification failed."
+          targets=(
+            x86_64-unknown-linux-gnu
+            aarch64-unknown-linux-gnu
+            x86_64-apple-darwin
+            aarch64-apple-darwin
+            x86_64-pc-windows-msvc
+          )
+          files=()
+          for target in "${targets[@]}"; do
+            suffix=".tar.gz"
+            case "$target" in
+              *windows*) suffix=".zip" ;;
+            esac
+            archive="pcara-${TAG}-${target}${suffix}"
+            (cd dist && sha256sum -c "$archive.sha256") || fail "Checksum mismatch for $archive."
+            files+=("dist/$archive" "dist/$archive.sha256")
+          done
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --draft --title "PCARA $TAG" --notes-file release/notes.md \
+            "${files[@]}" "release/SHA256SUMS"

@@ -61,7 +61,7 @@ P0 execution started after the audit. Current status:
 
 Local verification after the fixes: 51 tests pass, fmt/clippy clean, all four
 fixtures scan and validate, and `doctor` passes. Hosted CI run
-[47562189644](https://github.com/kdsmith18542/pcara/actions/runs/47562189644)
+[47562189644](https://github.com/kdsmith18542/polyglotguru/actions/runs/47562189644)
 is green; G1 is recorded as passed in `docs/G0-G1-REVIEW.md`.
 
 ## 0a. Progress update — 2026-12-14
@@ -246,7 +246,7 @@ monetization. Recorded in [ADR-0013](adr/ADR-0013-cryptosec-module.md).
 |---|---|---|
 | Local browser dashboard (`pcara ui`) | Done | New `crates/pcara-cli/src/ui.rs`, `Ui(UiArgs)` subcommand, and `config.rs` local credential loader. Loopback-only HTTP server on `127.0.0.1` with random per-session URL token, strict CSP/security headers, self-contained HTML/CSS, no external assets/scripts/network/AI calls and no repository code execution. Pages: Overview, Findings (coverage), CryptoSec (audit findings, limitations/unknowns, sidecars, CBOM, generated `report.html`), AI status, Settings. Read-only analysis pages; API key settings write only the local credentials file. Request head/body caps 16 KiB, JSON reads 64 MiB, HTML escaping everywhere, render caps. `--json` prints the bound URL; default discovery of `pcara-out` and `cryptosec-out`. |
 | API key settings | Done | Settings page can save/clear `OPENCODE_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `MODEL_API_KEY`, `MIMO_API_KEY`, `GEMINI_API_KEY` in `%APPDATA%\pcara\credentials.json` / `~/.config/pcara/credentials.json` (`PCARA_CONFIG_DIR` override), mode 0600 on Unix. Environment variables take precedence; keys are never echoed and only configured/source state is shown. Tokenized same-origin form POST with Origin check, known key names, 16 KiB body cap; no read-back endpoint. `pcara` loads saved keys at startup so new CLI/MCP-spawned AI review calls use them. Tests: `crates/pcara-cli/tests/ui.rs` (3), in-process `ui.rs`/`config.rs` unit tests (16; keeps server and credential coverage measured under `cargo llvm-cov` even though integration tests spawn the binary as a subprocess), isolation via `PCARA_CONFIG_DIR` in CLI/MCP test helpers. Docs: `docs/UI.md`, README, `P3-AI.md`. |
-| Verification (2026-12-24, Windows + hosted CI) | Pass | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked --no-fail-fast` (327 passed, 0 failed, 0 ignored), `cargo check --manifest-path fuzz/Cargo.toml --locked` pass; `cargo test -p pcara-cli --test ui --locked` 3 passed. Hosted CI run [`51672232164`](https://github.com/kdsmith18542/pcara/actions/runs/51672232164) green (8/8 jobs); coverage artifact reports 85.79% lines and 81.22% functions (thresholds 80% / 80% / 75% regions). |
+| Verification (2026-12-24, Windows + hosted CI) | Pass | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked --no-fail-fast` (327 passed, 0 failed, 0 ignored), `cargo check --manifest-path fuzz/Cargo.toml --locked` pass; `cargo test -p pcara-cli --test ui --locked` 3 passed. Hosted CI run [`51672232164`](https://github.com/kdsmith18542/polyglotguru/actions/runs/51672232164) green (8/8 jobs); coverage artifact reports 85.79% lines and 81.22% functions (thresholds 80% / 80% / 75% regions). |
 
 ## 0m. Progress update — 2026-12-24 (Phase 4/6–8 choices and first deliverables)
 

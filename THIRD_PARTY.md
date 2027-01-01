@@ -120,21 +120,21 @@ or public binary release; the machine-readable SBOM is `sbom.cdx.json`.
 | outref | 0.5.2 | MIT | https://github.com/Nugine/outref |
 | parking_lot | 0.12.5 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot |
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot |
-| pcara-ai | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-analyzers | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-bridges | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-cli | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-core | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-cryptosec | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-export | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-extension | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-graph | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-language | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-parser-ts | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-project | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-rules | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-semantic | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
-| pcara-store | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/pcara |
+| pcara-ai | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-analyzers | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-bridges | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-cli | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-core | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-cryptosec | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-export | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-extension | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-graph | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-language | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-parser-ts | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-project | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-rules | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-semantic | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-store | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | https://github.com/servo/rust-url/ |
 | pkg-config | 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/pkg-config-rs |
 | potential_utf | 0.1.6 | Unicode-3.0 | https://github.com/unicode-org/icu4x |

@@ -352,6 +352,9 @@ impl UiServer {
         while !shutdown.load(Ordering::SeqCst) {
             match self.listener.accept() {
                 Ok((stream, _peer)) => {
+                    // On macOS accepted sockets can inherit O_NONBLOCK from the
+                    // polling listener; force request handling back to blocking.
+                    let _ = stream.set_nonblocking(false);
                     let _ = handle_connection(stream, &state);
                 }
                 Err(error) if error.kind() == ErrorKind::WouldBlock => {
@@ -2699,11 +2702,19 @@ mod tests {
         let handle = thread::spawn(move || server.serve_with_shutdown(thread_shutdown));
 
         let root_path = format!("/ui/{token}/");
-        let ok = raw_exchange(
-            addr,
-            format!("GET {root_path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n")
-                .as_bytes(),
-        );
+        let request =
+            format!("GET {root_path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n");
+        // The listener is bound before the server thread starts accepting; on
+        // slower runners the first connection can be reset before accept runs.
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let ok = loop {
+            let response = raw_exchange(addr, request.as_bytes());
+            if response.starts_with("HTTP/1.1 200 OK\r\n") || std::time::Instant::now() >= deadline
+            {
+                break response;
+            }
+            thread::sleep(Duration::from_millis(10));
+        };
         assert!(ok.starts_with("HTTP/1.1 200 OK\r\n"), "{ok}");
         assert!(ok.contains("Content-Security-Policy: default-src 'none'"));
         assert!(ok.contains("Cross-Origin-Resource-Policy: same-origin"));

@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parent / "cryptosec_benchmark.py"
 spec = importlib.util.spec_from_file_location("cryptosec_benchmark", SCRIPT)
@@ -19,6 +21,8 @@ bench = importlib.util.module_from_spec(spec)
 assert spec.loader is not None
 sys.modules["cryptosec_benchmark"] = bench
 spec.loader.exec_module(bench)
+
+HELDOUT = bench.ROOT / "benchmarks" / "cryptosec" / "heldout.json"
 
 
 def finding(
@@ -86,6 +90,45 @@ class ManifestTests(unittest.TestCase):
         self.assertGreaterEqual(len(expected), 5)
 
 
+class HeldoutManifestTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.manifest = bench.load_manifest(HELDOUT)
+
+    def test_committed_manifest_is_valid(self) -> None:
+        self.assertEqual(bench.manifest_errors(self.manifest), [])
+
+    def test_shares_no_project_with_the_first_corpus(self) -> None:
+        def repositories(manifest: dict) -> set[str]:
+            return {project["repository"].lower() for project in manifest["projects"]}
+
+        self.assertFalse(repositories(self.manifest) & repositories(bench.load_manifest()))
+
+    def test_covers_contracts_nodes_and_wallets(self) -> None:
+        kinds = {project["kind"] for project in self.manifest["projects"]}
+        self.assertLessEqual({"contracts", "node", "wallet"}, kinds)
+
+    def test_includes_classes_that_no_rule_targets(self) -> None:
+        classes = {
+            issue["class"]
+            for project in self.manifest["projects"]
+            for issue in project["known_issues"]
+        }
+        untargeted = {
+            name
+            for name in classes
+            if not bench.RULES_BY_CLASS[name] and name not in bench.BROAD_RULES_BY_CLASS
+        }
+        self.assertGreaterEqual(len(untargeted), 3)
+
+    def test_excluded_issues_have_a_reason_and_are_not_scored(self) -> None:
+        scored = {
+            issue["id"] for project in self.manifest["projects"] for issue in project["known_issues"]
+        }
+        for excluded in self.manifest["excluded_issues"]:
+            self.assertTrue(excluded["reason"], excluded["id"])
+            self.assertNotIn(excluded["id"], scored)
+
+
 class ScoringTests(unittest.TestCase):
     project = {
         "name": "demo",
@@ -139,6 +182,24 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(result["unmatched_alarms"], 1)
         self.assertEqual(result["unmatched"], [{"rule_id": "RUST-PANIC-001", "files": ["src/elsewhere.rs"]}])
 
+    def test_broad_rules_are_scored_apart_and_never_alarm(self) -> None:
+        project = dict(
+            self.project,
+            known_issues=[
+                {"id": "P", "severity": "high", "class": "untrusted-input-panic", "files": ["src/p.rs"]}
+            ],
+        )
+        findings = [finding("RUST-PANIC-001", "src/p.rs"), finding("RUST-PANIC-001", "src/q.rs")]
+        result = bench.score(project, findings)
+        self.assertEqual(result["issues_found_by_broad_rule"], 1)
+        self.assertEqual(result["issues_found_by_class_rule"], 0)
+        self.assertEqual(result["unmatched_alarms"], 0)
+
+    def test_rules_target_a_class_in_one_table_only(self) -> None:
+        targeted = {rule for rules in bench.RULES_BY_CLASS.values() for rule in rules}
+        broad = {rule for rules in bench.BROAD_RULES_BY_CLASS.values() for rule in rules}
+        self.assertFalse(targeted & broad)
+
     def test_inventory_matches_case_insensitively_on_pqc_findings_only(self) -> None:
         findings = [
             finding("PQC-INV-001", "Cargo.toml", "BLS signatures on BLS12-381"),
@@ -187,6 +248,18 @@ class ScoringTests(unittest.TestCase):
         result = bench.score(project, [])
         self.assertIsNone(result["issue_recall"])
         self.assertIsNone(result["class_recall"])
+
+    def test_a_project_pcara_cannot_analyse_scores_zero(self) -> None:
+        failed = subprocess.CompletedProcess([], 1, stdout="", stderr="cannot export")
+        with (
+            mock.patch.object(bench, "ensure_checkout", return_value=Path("checkout")),
+            mock.patch.object(bench, "ground_truth_errors", return_value=[]),
+            mock.patch.object(bench.subprocess, "run", return_value=failed),
+        ):
+            result = bench.run_project(Path("pcara"), Path("corpus"), Path("out"), self.project)
+        self.assertEqual(result["error"], "exit 1: cannot export")
+        self.assertEqual(result["known_issues"], 2)
+        self.assertEqual(result["issues_found_by_class_rule"], 0)
 
 
 if __name__ == "__main__":

@@ -65,7 +65,8 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
   Go, OpenRouter, OpenAI, Anthropic, Meta, Xiaomi MiMo, Gemini, local servers
   and recorded answers.
 - Labels for Anchor and Solana, CosmWasm and ink! projects.
-- A benchmark of five pinned projects with published advisories.
+- A benchmark of five pinned projects with published advisories, and a second,
+  held-out corpus of twelve projects that no rule was written against.
 
 **Tools**
 

@@ -129,14 +129,18 @@ pub(crate) fn check(file: &FileRecord, source: &str) -> Vec<Hit> {
     let tests = test_regions(root, source);
     let mut hits = Vec::new();
     unsafe_code(root, source, &mut hits);
-    secret_debug(root, source, &mut hits);
-    arithmetic(root, source, &mut hits);
-    panic_on_input(root, source, &mut hits);
-    if !crate::bounds::is_test_helper_path(&file.path) {
+    // Test helpers and mocks never see outside input or real keys.
+    let shipped = !crate::bounds::is_test_helper_path(&file.path);
+    if shipped {
+        secret_debug(root, source, &mut hits);
+        arithmetic(root, source, &mut hits);
+        if !is_local_storage_path(&file.path) {
+            panic_on_input(root, source, &mut hits);
+        }
         crate::bounds::check(root, source, &mut hits);
         crate::work::check(&file.path, root, source, &mut hits);
     }
-    if is_consensus_path(&file.path) {
+    if shipped && is_consensus_path(&file.path) {
         nondeterminism(root, source, &mut hits);
     }
     hits.retain(|hit| {
@@ -157,9 +161,25 @@ pub(crate) fn is_test_path(path: &str) -> bool {
 pub(crate) fn is_consensus_path(path: &str) -> bool {
     let words = words(path.strip_suffix(".rs").unwrap_or(path));
     let has = |word: &str| words.iter().any(|candidate| candidate == word);
+    // A validator's signing client, command-line tools, RPC and monitoring sit
+    // beside consensus: what they compute is not agreed between nodes.
+    if (has("validator") && (has("client") || has("monitor") || has("manager")))
+        || ["cli", "lcli", "rpc", "http", "metrics"]
+            .iter()
+            .any(|word| has(word))
+    {
+        return false;
+    }
     CONSENSUS_WORDS.iter().any(|word| has(word))
         || (has("state") && (has("machine") || has("transition")))
         || (has("fork") && has("choice"))
+}
+
+/// Code that decodes the node's own database, which peers cannot write to.
+fn is_local_storage_path(path: &str) -> bool {
+    words(path.strip_suffix(".rs").unwrap_or(path))
+        .iter()
+        .any(|word| matches!(word.as_str(), "disk" | "database" | "db"))
 }
 
 /// Attribute items written directly above `node`.
@@ -296,8 +316,25 @@ pub(crate) fn derives(node: Node<'_>, source: &str) -> BTreeSet<String> {
     out
 }
 
+/// A path to a secret, or a flag about one, does not hold it.
+fn holds_no_secret(field_type: &str) -> bool {
+    field_type.contains("Path")
+        || field_type.contains("Redacted")
+        || field_type.trim() == "bool"
+        || PRIMITIVE_SCALARS.contains(&field_type.trim())
+}
+
 fn secret_words(name: &str) -> bool {
     let words = words(name);
+    // Protocol parameters and node discovery also use the word "seed".
+    if words.iter().any(|word| {
+        matches!(
+            word.as_str(),
+            "lookahead" | "peers" | "nodes" | "dns" | "options" | "count" | "length"
+        )
+    }) {
+        return false;
+    }
     let has = |word: &str| words.iter().any(|candidate| candidate == word);
     [
         "secret",
@@ -342,7 +379,8 @@ fn secret_debug(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
                     .child_by_field_name("type")
                     .map(|field_type| text(field_type, source))
                     .unwrap_or_default();
-                if secret_words(field) || secret_words(field_type) {
+                if !holds_no_secret(field_type) && (secret_words(field) || secret_words(field_type))
+                {
                     reasons.push(format!("field `{field}: {field_type}`"));
                 }
             }
@@ -397,19 +435,68 @@ fn is_arithmetic(node: Node<'_>, source: &str) -> bool {
     }
 }
 
+/// Names in `node` that stand for an amount. Constants are known when the code
+/// is written, and `balances.len()` is a count, so neither is included.
 fn amount_names<'s>(node: Node<'_>, source: &'s str) -> Vec<&'s str> {
-    identifiers(node, source)
-        .into_iter()
-        .filter(|name| {
-            let words = words(name);
-            words
+    let mut names = Vec::new();
+    walk(node, |child, _| {
+        if child.kind() == "call_expression" {
+            let counts = child
+                .child_by_field_name("function")
+                .and_then(|function| function.child_by_field_name("field"))
+                .is_some_and(|method| matches!(text(method, source), "len" | "count"));
+            if counts {
+                return false;
+            }
+        }
+        if matches!(child.kind(), "identifier" | "field_identifier") {
+            names.push(text(child, source));
+        }
+        true
+    });
+    names.retain(|name| {
+        let words = words(name);
+        let constant = name
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
+        !constant
+            && words
                 .iter()
                 .any(|word| AMOUNT_WORDS.contains(&word.as_str()))
-                && !words
-                    .iter()
-                    .any(|word| COUNT_WORDS.contains(&word.as_str()))
-        })
-        .collect()
+            && !words
+                .iter()
+                .any(|word| COUNT_WORDS.contains(&word.as_str()))
+    });
+    names
+}
+
+/// `(a + b)?` or `(a + b).expect(..)`: the operator returns a `Result`, so a
+/// checked amount type already reports the overflow.
+fn result_is_checked(node: Node<'_>, source: &str) -> bool {
+    let Some(parent) = node
+        .parent()
+        .filter(|parent| parent.kind() == "parenthesized_expression")
+    else {
+        return false;
+    };
+    parent.parent().is_some_and(|outer| match outer.kind() {
+        "try_expression" => true,
+        "field_expression" => outer.child_by_field_name("field").is_some_and(|method| {
+            matches!(
+                text(method, source),
+                "expect" | "unwrap" | "map_err" | "ok" | "ok_or" | "unwrap_or_default" | "and_then"
+            )
+        }),
+        _ => false,
+    })
+}
+
+/// `x += 1` counts something, whatever `x` is called.
+fn is_increment(node: Node<'_>, source: &str) -> bool {
+    node.kind() == "compound_assignment_expr"
+        && node
+            .child_by_field_name("right")
+            .is_some_and(|right| text(right, source) == "1")
 }
 
 fn arithmetic(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
@@ -425,6 +512,9 @@ fn arithmetic(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
             .parent()
             .is_some_and(|parent| is_arithmetic(parent, source))
         {
+            return true;
+        }
+        if result_is_checked(node, source) || is_increment(node, source) {
             return true;
         }
         let mut names = amount_names(node, source);
@@ -582,7 +672,11 @@ fn panic_on_input(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
                             // own; after it, the unwrap is usually a length check.
                             let receiver = method
                                 .child_by_field_name("value")
-                                .filter(|receiver| !contains_kind(*receiver, "index_expression"));
+                                .filter(|receiver| !contains_kind(*receiver, "index_expression"))
+                                .filter(|receiver| {
+                                    !encodes(*receiver, source)
+                                        && !tested_before(body, *receiver, source)
+                                });
                             if let Some(receiver) = receiver {
                                 if let Some((name, origin)) =
                                     tainted_name(receiver, source, &tainted)
@@ -601,7 +695,7 @@ fn panic_on_input(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
                         }
                     }
                 }
-                "index_expression" => {
+                "index_expression" if !index_in_bounds(node, function, source) => {
                     if let Some((name, origin)) = tainted_name(node, source, &tainted) {
                         push_panic(
                             hits,
@@ -620,6 +714,94 @@ fn panic_on_input(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
         });
         true
     });
+}
+
+/// Is the last call in `receiver` an encoder or writer? Turning the node's own
+/// value into bytes does not fail because of what a peer sent.
+fn encodes(receiver: Node<'_>, source: &str) -> bool {
+    if receiver.kind() != "call_expression" {
+        return false;
+    }
+    crate::flow::callee_name(receiver, source).is_some_and(|name| {
+        let words = words(name);
+        matches!(
+            name,
+            "to_vec" | "to_string" | "to_value" | "to_json" | "write" | "write_all" | "encode"
+        ) || words.iter().any(|word| word == "serialize")
+    })
+}
+
+/// `if value.is_some()` (or `is_none`, `is_ok`, `is_err`) earlier in the
+/// function on the plain name that is unwrapped here.
+fn tested_before(body: Node<'_>, receiver: Node<'_>, source: &str) -> bool {
+    if receiver.kind() != "identifier" {
+        return false;
+    }
+    let name = text(receiver, source);
+    let before = source
+        .get(body.start_byte()..receiver.start_byte())
+        .unwrap_or_default();
+    ["is_some", "is_none", "is_ok", "is_err"]
+        .iter()
+        .any(|test| {
+            let pattern = format!("{name}.{test}()");
+            before.match_indices(&pattern).any(|(at, _)| {
+                !before[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_' || c == '.')
+            })
+        })
+}
+
+/// `x[..]` takes everything, and a constant index or range inside a
+/// fixed-size array parameter (`x: [u8; 32]`) is checked by its type.
+fn index_in_bounds(node: Node<'_>, function: Node<'_>, source: &str) -> bool {
+    let (Some(base), Some(index)) = (node.named_child(0), node.named_child(1)) else {
+        return false;
+    };
+    let index: String = text(index, source)
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect();
+    if index == ".." {
+        return true;
+    }
+    let mut highest = None;
+    for part in index.split("..") {
+        let part = part.trim_start_matches('=');
+        if part.is_empty() {
+            continue;
+        }
+        let Ok(value) = part.parse::<usize>() else {
+            return false;
+        };
+        let needed = if index.contains("..") && !index.contains("..=") {
+            value
+        } else {
+            value + 1
+        };
+        highest = highest.max(Some(needed));
+    }
+    let (Some(highest), Some(parameters)) = (highest, function.child_by_field_name("parameters"))
+    else {
+        return false;
+    };
+    let mut cursor = parameters.walk();
+    let fits = parameters.children(&mut cursor).any(|parameter| {
+        let named = parameter
+            .child_by_field_name("pattern")
+            .is_some_and(|pattern| text(pattern, source) == text(base, source));
+        named
+            && parameter.child_by_field_name("type").is_some_and(|kind| {
+                text(kind, source)
+                    .trim_start_matches('&')
+                    .trim_start_matches("mut ")
+                    .strip_prefix('[')
+                    .and_then(|kind| kind.strip_suffix(']'))
+                    .and_then(|kind| kind.rsplit_once(';'))
+                    .and_then(|(_, length)| length.trim().parse::<usize>().ok())
+                    .is_some_and(|length| highest <= length)
+            })
+    });
+    fits
 }
 
 fn contains_kind(node: Node<'_>, kind: &str) -> bool {
@@ -677,9 +859,124 @@ fn collection_name(expression: &str) -> &str {
     name
 }
 
+/// `HashMap`, `HashSet` and the variants with another hasher (`FnvHashMap`).
+fn is_hash_collection(word: &str) -> bool {
+    word.ends_with("HashMap") || word.ends_with("HashSet")
+}
+
+/// Does the call chain that starts at this iterator end in a result that is
+/// the same in any order: a sum, a count, a test or another keyed collection?
+fn order_free(iterator: Node<'_>, source: &str) -> bool {
+    let mut current = iterator;
+    while let Some(parent) = current.parent() {
+        match parent.kind() {
+            "field_expression" | "call_expression" | "generic_function" => {}
+            "let_declaration" => {
+                return parent
+                    .child_by_field_name("type")
+                    .is_some_and(|kind| is_keyed(text(kind, source)));
+            }
+            _ => return false,
+        }
+        if parent.kind() == "call_expression" {
+            let inside_chain = parent
+                .child_by_field_name("function")
+                .is_some_and(|function| function.id() == current.id());
+            if !inside_chain {
+                return false;
+            }
+            let function = text(
+                parent.child_by_field_name("function").unwrap_or(parent),
+                source,
+            );
+            match crate::flow::callee_name(parent, source) {
+                Some(
+                    "sum" | "count" | "len" | "any" | "all" | "min" | "max" | "product"
+                    | "contains",
+                ) => return true,
+                Some("collect") if function.contains("::<") => {
+                    return function
+                        .rsplit_once("::<")
+                        .is_some_and(|(_, kind)| is_keyed(kind));
+                }
+                _ => {}
+            }
+        }
+        current = parent;
+    }
+    false
+}
+
+fn is_keyed(kind: &str) -> bool {
+    let kind = kind.trim_start();
+    ["HashMap", "HashSet", "BTreeMap", "BTreeSet"]
+        .iter()
+        .any(|name| kind.starts_with(name))
+}
+
+/// Randomness handed to a batch verifier (`batch.verify(rng())`) only blinds
+/// the check. The verdict is the same on every node.
+fn blinds_verification(rng: Node<'_>, source: &str) -> bool {
+    rng.parent()
+        .filter(|parent| parent.kind() == "arguments")
+        .and_then(|arguments| arguments.parent())
+        .filter(|call| call.kind() == "call_expression")
+        .and_then(|call| crate::flow::callee_name(call, source))
+        .is_some_and(|name| {
+            words(name)
+                .iter()
+                .any(|word| word == "verify" || word == "validate")
+        })
+}
+
+/// Floating point in a statement that records a metric or a duration.
+fn is_measurement(node: Node<'_>, source: &str) -> bool {
+    let mut current = node;
+    while let Some(parent) = current.parent() {
+        if matches!(
+            parent.kind(),
+            "expression_statement" | "let_declaration" | "call_expression"
+        ) {
+            let statement = text(parent, source);
+            if ["metrics", "gauge!", "histogram!", "secs_f64", "secs_f32"]
+                .iter()
+                .any(|mark| statement.contains(mark))
+            {
+                return true;
+            }
+        }
+        if matches!(
+            parent.kind(),
+            "block" | "expression_statement" | "let_declaration" | "function_item"
+        ) {
+            return false;
+        }
+        current = parent;
+    }
+    false
+}
+
 fn hash_collections(root: Node<'_>, source: &str) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
-    let is_hash = |text: &str| text.contains("HashMap") || text.contains("HashSet");
+    // The outermost collection decides the order: a `BTreeMap` of `HashSet`s
+    // is walked in key order.
+    let is_hash = |text: &str| {
+        text.split(|c: char| !c.is_alphanumeric())
+            .find(|word| {
+                is_hash_collection(word)
+                    || matches!(
+                        *word,
+                        "BTreeMap"
+                            | "BTreeSet"
+                            | "Vec"
+                            | "VecDeque"
+                            | "IndexMap"
+                            | "IndexSet"
+                            | "BinaryHeap"
+                    )
+            })
+            .is_some_and(is_hash_collection)
+    };
     walk(root, |node, _| {
         match node.kind() {
             "field_declaration" | "parameter" => {
@@ -751,7 +1048,10 @@ fn nondeterminism(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
                             .child_by_field_name("value")
                             .map(|receiver| collection_name(text(receiver, source)))
                             .unwrap_or_default();
-                        (HASH_ITERATORS.contains(&method) && collections.contains(receiver)).then(
+                        (HASH_ITERATORS.contains(&method)
+                            && collections.contains(receiver)
+                            && !order_free(node, source))
+                        .then(
                             || {
                                 (
                                     "hash-iteration",
@@ -768,11 +1068,12 @@ fn nondeterminism(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
                         let called = text(function, source);
                         let last = called.rsplit("::").next().unwrap_or(called);
                         let clock = last == "now"
-                            && ["SystemTime", "Instant", "Utc", "Local"]
+                            && ["SystemTime", "Utc", "Local"]
                                 .iter()
                                 .any(|clock| called.contains(clock));
                         let random = matches!(last, "thread_rng" | "random" | "rng")
-                            && (called.starts_with("rand") || last == "thread_rng");
+                            && (called.starts_with("rand") || last == "thread_rng")
+                            && !blinds_verification(node, source);
                         if clock {
                             Some((
                                 "wall-clock",
@@ -800,7 +1101,10 @@ fn nondeterminism(root: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
             "primitive_type" | "float_literal" => {
                 let token = text(node, source);
                 let float = node.kind() == "float_literal" || matches!(token, "f32" | "f64");
-                (float && float_lines.insert(node.start_position().row)).then(|| {
+                (float
+                    && !is_measurement(node, source)
+                    && float_lines.insert(node.start_position().row))
+                .then(|| {
                     (
                         "float",
                         Severity::Low,
@@ -958,5 +1262,88 @@ mod tests {
         assert!(is_consensus_path("crates/ledger/src/lib.rs"));
         assert!(!is_consensus_path("src/state.rs"));
         assert!(!is_consensus_path("wallet/src/keys.rs"));
+    }
+
+    fn counts(path: &str, rule: &str, sources: &[&str]) -> Vec<usize> {
+        sources
+            .iter()
+            .map(|source| rule_hits(&check(&file(path), source), rule).len())
+            .collect()
+    }
+
+    #[test]
+    fn panics_that_outside_input_cannot_cause_are_quiet() {
+        let quiet = [
+            "fn f(data: &[u8]) { use_all(&data[..]); }",
+            "fn f(data: [u8; 32]) -> u8 { g(&data[0..32]); data[31] }",
+            "fn f(data: &[u8]) { let p = parse(data); if p.is_some().into() { p.unwrap(); } }",
+            "fn f(msg: Message) { out.write_all(&msg.body()).unwrap(); serde_json::to_vec(&msg).expect(\"valid\"); }",
+        ];
+        assert_eq!(counts("src/net.rs", PANIC, &quiet), [0, 0, 0, 0]);
+        let loud = [
+            "fn f(data: [u8; 32]) -> u8 { data[32] }",
+            "fn f(data: [u8; 32], at: usize) -> u8 { data[at] }",
+            "fn f(data: &[u8]) { let p = parse(data); p.unwrap(); }",
+            "fn f(data: &[u8]) { Block::deserialize(data).unwrap(); }",
+        ];
+        assert_eq!(counts("src/net.rs", PANIC, &loud), [1, 1, 1, 1]);
+        // The node's own database is not outside input; neither are test helpers.
+        assert_eq!(
+            counts("src/disk_format/block.rs", PANIC, &loud[2..]),
+            [0, 0]
+        );
+        assert_eq!(counts("src/test_utils/rig.rs", PANIC, &loud[2..]), [0, 0]);
+    }
+
+    #[test]
+    fn local_measurements_and_order_free_walks_are_deterministic() {
+        let path = "node/src/consensus/state.rs";
+        let quiet = [
+            "fn f() { let start = Instant::now(); }",
+            "fn f(n: u32) { metrics::gauge!(\"height\").set(n as f64); }",
+            "fn f(batch: Batch) { batch.verify(rand::rng()); }",
+            "struct S { m: BTreeMap<u32, HashSet<u32>> } impl S { fn f(&self) { for x in self.m.values() {} } }",
+            "fn f(m: HashMap<u32, u64>) -> u64 { m.values().sum() }",
+            "fn f(m: HashMap<u32, u64>) { let s: HashSet<_> = m.keys().cloned().collect(); let t = m.keys().collect::<BTreeSet<_>>(); }",
+        ];
+        assert_eq!(counts(path, NONDET, &quiet), [0; 6]);
+        let loud = [
+            "fn f() { let now = SystemTime::now(); }",
+            "fn f(n: u32) -> u32 { (n as f64 * 1.5) as u32 }",
+            "fn f() { let nonce = rand::random(); }",
+            "fn f(m: HashMap<u32, u64>) -> Vec<u64> { m.values().cloned().collect() }",
+            "fn f(m: HashMap<u32, u64>) -> u64 { m.values().next().unwrap() }",
+            "struct S { m: FnvHashMap<u32, u64> } impl S { fn f(&self) { for x in self.m.keys() {} } }",
+        ];
+        assert_eq!(counts(path, NONDET, &loud), [1, 1, 1, 1, 1, 2]);
+        assert!(!is_consensus_path("validator_client/src/duties.rs"));
+        assert!(!is_consensus_path("node-rpc/src/get_block.rs"));
+    }
+
+    #[test]
+    fn checked_or_constant_amounts_and_counters_are_quiet() {
+        let quiet = [
+            "fn f(balance: Amount, fee: Amount) -> Result<Amount> { Ok((balance - fee)?) }",
+            "fn f() -> usize { BALANCE_BYTES + LOCATION_BYTES }",
+            "fn f(&mut self) { self.withdrawal_done += 1; }",
+            "fn f(balances: &[u64]) -> usize { balances.len() * 8 }",
+        ];
+        assert_eq!(counts("src/pay.rs", ARITH, &quiet), [0; 4]);
+        let loud = [
+            "fn f(balance: u64, fee: u64) -> u64 { (balance - fee) }",
+            "fn f(&mut self, n: u64) { self.balance += n; }",
+        ];
+        assert_eq!(counts("src/pay.rs", ARITH, &loud), [1; 2]);
+    }
+
+    #[test]
+    fn paths_flags_and_protocol_seeds_are_not_secrets() {
+        let quiet = [
+            "#[derive(Debug)] struct C { secret_file: Option<PathBuf>, use_password: bool }",
+            "#[derive(Debug)] struct C { min_seed_lookahead: Epoch, seed_nodes: Vec<String> }",
+        ];
+        assert_eq!(counts("src/config.rs", SECRET, &quiet), [0; 2]);
+        let loud = ["#[derive(Debug)] struct C { password: Option<String>, seed: [u8; 32] }"];
+        assert_eq!(counts("src/config.rs", SECRET, &loud), [1]);
     }
 }

@@ -12,15 +12,17 @@ use crate::{properties, Confidence, Hit, Severity};
 
 pub(crate) const UNBOUNDED: &str = "RUST-UNBOUNDED-001";
 
-/// Test helpers and mocks that ship inside library crates.
+/// Test helpers, mocks and value generators that ship inside library crates.
 pub(crate) fn is_test_helper_path(path: &str) -> bool {
     path.split('/').any(|segment| {
+        let name = segment.strip_suffix(".rs").unwrap_or(segment);
         matches!(
-            segment,
-            "test_utils" | "test_helpers" | "testing" | "mock" | "mocks"
-        ) || segment == "mock.rs"
-            || segment == "mocks.rs"
-            || segment == "test_utils.rs"
+            name,
+            "test_utils" | "test_helpers" | "testing" | "mock" | "mocks" | "arbitrary"
+        ) || name.starts_with("mock_")
+            || name.starts_with("test_")
+            || name.starts_with("fake_")
+            || name.ends_with("_test_utils")
     })
 }
 
@@ -469,6 +471,9 @@ mod tests {
         assert!(is_test_helper_path(
             "zebra-network/src/address_book_peers/mock.rs"
         ));
+        assert!(is_test_helper_path("chain/src/block/arbitrary.rs"));
+        assert!(is_test_helper_path("crypto/src/impls/fake_crypto.rs"));
         assert!(!is_test_helper_path("zebra-network/src/peer_set/set.rs"));
+        assert!(!is_test_helper_path("node/src/testnet.rs"));
     }
 }

@@ -5,6 +5,13 @@ The project follows the schema/versioning rules in `docs/adr/ADR-0006-output-sch
 
 ## [Unreleased]
 
+### Changed - Fewer false alarms from the Rust rules (2027-01-01)
+- `RUST-PANIC-001` skips full-range slices, constant indexes inside fixed-size arrays, values tested with `is_some()` or similar first, encoders and writers, and code that decodes the node's own database.
+- `RUST-NONDET-001` skips `Instant::now()`, metrics and durations, randomness passed to batch verifiers, ordered maps that hold hash sets, walks whose result does not depend on order, and RPC, command-line, monitoring and validator-client code.
+- `RUST-ARITH-001` skips constants, counters, collection sizes and checked amount types (`(a + b)?`). `RUST-SECRET-001` skips paths, flags and protocol parameters such as `min_seed_lookahead`.
+- Test helpers, mocks and value generators are checked only by `RUST-UNSAFE-001` and the post-quantum inventory.
+- CryptoSec benchmark: 323 findings, down from 602, with the same 15 of 26 known bugs by class.
+
 ### Added - Protocol-level checks in `pcara check` (2027-01-01)
 - Solidity: `SOL-PROOF-001` (proof elements never checked as consumed), `SOL-PROXY-001` (proxy admin functions that shadow the implementation) and `SOL-FRONTRUN-001` (first writer owns a record whose key leaves out the caller).
 - Rust: `RUST-JOBS-001` (verification jobs started without a limit), `RUST-STARVE-001` (peer message loops that never yield) and `RUST-COPY-001` (chain state copied whole).

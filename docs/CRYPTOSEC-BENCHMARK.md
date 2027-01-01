@@ -21,9 +21,9 @@ There are two corpora, and their results are never added together:
 | Class hits that point at the bug | 12 | 0 |
 | Broad-rule hits that point at the bug | n/a | 4 |
 | File hits | 24 | 25 |
-| Findings | 323 | 959 |
-| Unmatched alarms | 17 | 61 |
-| Inventory items found | 12 of 12 | 15 of 20 |
+| Findings | 323 | 1,060 |
+| Unmatched alarms | 17 | 63 |
+| Inventory items found | 12 of 12 | 16 of 20 |
 
 - **Script:** [`scripts/cryptosec_benchmark.py`](../scripts/cryptosec_benchmark.py)
 - **Script tests:** [`scripts/test_cryptosec_benchmark.py`](../scripts/test_cryptosec_benchmark.py) (run in CI)
@@ -241,26 +241,20 @@ Projects and bugs are chosen by a fixed rule, recorded in the manifest's
 | CosmWasm | 223 of 473 | 152 | 0 / 5 | 1 / 5 | 4 / 5 | 0 | 2 / 2 |
 | Kora | 150 of 249 | 64 | 0 / 2 | 0 / 2 | 2 / 2 | 0 | 1 / 1 |
 | cggmp21 | 41 of 140 | 8 | 0 / 1 | 0 / 1 | 1 / 1 | 0 | 1 / 1 |
-| The Graph | failed | 0 | 0 / 3 | 0 / 3 | 0 / 3 | 0 | 0 / 1 |
+| The Graph | 326 of 444 | 101 | 0 / 3 | 0 / 3 | 0 / 3 | 2 | 1 / 1 |
 | tBTC v2 | 388 of 635 | 112 | 0 / 2 | 0 / 2 | 0 / 2 | 2 | 1 / 1 |
 | Modular Account | 123 of 261 | 7 | 0 / 2 | 0 / 2 | 0 / 2 | 0 | 2 / 2 |
 | ENS v1 | 142 of 318 | 4 | 0 / 1 | 0 / 1 | 0 / 1 | 0 | 1 / 2 |
 | RISC Zero Ethereum | 146 of 261 | 26 | 0 / 1 | 0 / 1 | 0 / 1 | 0 | 0 / 1 |
 | ENS v2 | 391 of 642 | 24 | 0 / 5 | 0 / 5 | 0 / 5 | 0 | 1 / 1 |
-| **Total** | | **959** | **1 / 52** | **10 / 52** | **25 / 52** | **61** | **15 / 20** |
-
-`pcara check` stops on The Graph with `refusing to write invalid export`,
-because one test file there is named `serviceRegistry.test..ts` and gets an
-empty symbol name. Its three bugs count as missed. With that file removed, the
-check runs and still finds none of the three (101 findings, 2 unmatched
-alarms). Those counts are not in the table.
+| **Total** | | **1,060** | **1 / 52** | **10 / 52** | **25 / 52** | **63** | **16 / 20** |
 
 ### Held-out findings by rule
 
 | Rule | Findings | Kind |
 |---|---:|---|
 | `RUST-PANIC-001` | 354 | robustness |
-| `PQC-INV-001` | 237 | inventory |
+| `PQC-INV-001` | 336 | inventory |
 | `RUST-ARITH-001` | 116 | arithmetic |
 | `RUST-UNSAFE-001` | 112 | inventory |
 | `RUST-UNBOUNDED-001` | 45 | targets a bug class |
@@ -269,10 +263,12 @@ alarms). Those counts are not in the table.
 | `RUST-UNVERIFIED-001` | 15 | targets a bug class |
 | `SOL-ECON-001` | 9 | economic risk |
 | `SOL-ARRAYS-001` | 2 | targets a bug class |
+| `SOL-PROXY-001` | 2 | targets a bug class |
 | `RUST-JOBS-001` | 1 | targets a bug class |
 
 The unmatched alarms are 43 from `RUST-UNBOUNDED-001`, 15 from
-`RUST-UNVERIFIED-001`, 2 from `SOL-ARRAYS-001` and 1 from `RUST-JOBS-001`.
+`RUST-UNVERIFIED-001`, 2 each from `SOL-ARRAYS-001` and `SOL-PROXY-001`, and 1
+from `RUST-JOBS-001`.
 
 ### What each held-out hit shows
 

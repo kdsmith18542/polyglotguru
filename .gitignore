@@ -56,6 +56,7 @@ data/
 **/*.rs.bk
 .pcara/
 /pcara-out/
+/pcara-timeline/
 fuzz/target/
 fuzz/artifacts/
 fuzz/corpus/

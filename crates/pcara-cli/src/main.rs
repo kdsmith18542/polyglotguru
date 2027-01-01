@@ -47,6 +47,7 @@ use serde_json::Value;
 mod config;
 mod mcp;
 mod polyforge;
+mod timeline;
 mod ui;
 
 const EXIT_OK: i32 = 0;
@@ -106,6 +107,8 @@ enum Command {
     Ai(AiArgs),
     /// Compare two snapshots at file and symbol identity level.
     Compare(CompareArgs),
+    /// Chart rule findings over a series of Git commits (experimental).
+    Timeline(timeline::TimelineArgs),
     /// Run a deterministic read-only graph query.
     Query(QueryArgs),
     /// Compute reverse blast-radius impact for a changed file or symbol.
@@ -1060,6 +1063,7 @@ fn run(cli: Cli) -> Result<i32, CliError> {
         Command::Release(args) => run_release(args),
         Command::Ai(args) => run_ai(args),
         Command::Compare(args) => run_compare(args),
+        Command::Timeline(args) => timeline::run(args),
         Command::Query(args) => run_query(args),
         Command::Impact(args) => run_impact(args),
         Command::Workspace(args) => run_workspace(args),

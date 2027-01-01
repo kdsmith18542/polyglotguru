@@ -877,7 +877,7 @@ fn load_audit(state: &UiState) -> (AuditData, Vec<String>) {
 // Formatting helpers
 // ---------------------------------------------------------------------------
 
-fn escape_html(input: &str) -> String {
+pub(crate) fn escape_html(input: &str) -> String {
     let mut output = String::with_capacity(input.len());
     for ch in input.chars() {
         match ch {

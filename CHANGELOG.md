@@ -30,6 +30,8 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
 
 - `pcara check`, with findings as JSON and SARIF, a coverage report and
   `--fail-on`.
+- `pcara timeline` (experimental), which charts the findings each Git commit
+  added, cleared or carried.
 - Rust rules for unsafe code, secrets in debug output, unchecked amount
   arithmetic, panics on untrusted input, nondeterminism in consensus code,
   unbounded queues (`RUST-UNBOUNDED-001`) and signed data stored before

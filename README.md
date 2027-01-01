@@ -144,6 +144,7 @@ published advisories.
 | Published schemas and the extension protocol | [CONTRACTS.md](docs/CONTRACTS.md) |
 | Migrating from schema 0.1.0 | [SNAPSHOT-0.2-MIGRATION.md](docs/SNAPSHOT-0.2-MIGRATION.md) |
 | SARIF import and export | [SARIF.md](docs/SARIF.md) |
+| Findings per commit (experimental) | [TIMELINE.md](docs/TIMELINE.md) |
 | CryptoSec reference and workflow | [CRYPTOSEC.md](docs/CRYPTOSEC.md), [CRYPTOSEC-WORKFLOW.md](docs/CRYPTOSEC-WORKFLOW.md) |
 | CryptoSec detection benchmark | [CRYPTOSEC-BENCHMARK.md](docs/CRYPTOSEC-BENCHMARK.md) |
 | PolyForge | [POLYFORGE.md](docs/POLYFORGE.md) |

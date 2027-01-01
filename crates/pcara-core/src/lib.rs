@@ -8,7 +8,7 @@ mod cargo;
 mod rust_paths;
 
 use pcara_graph::build as build_graph;
-use pcara_language::{ParseCache, ParseCacheKey, Parser, SourceFile, LANGUAGES};
+use pcara_language::{ParseCache, ParseCacheKey, ParseOutput, Parser, SourceFile, LANGUAGES};
 use pcara_project::{
     discover, DiscoveredProject, DiscoveryConfig, DiscoveryError, DEFAULT_MAX_FILE_SIZE_BYTES,
 };
@@ -183,6 +183,7 @@ pub fn scan_with_cache(
                 content,
             })
         };
+        diagnostics.extend(repair_empty_names(&mut output, &record.path));
         let status = output.status.unwrap_or_else(|| {
             if output.fatal_error.is_some() {
                 ParseStatus::Failed
@@ -982,6 +983,54 @@ fn normalize_join(base: &[String], target: &str) -> String {
     parts.join("/")
 }
 
+/// The published schemas require a name on every symbol and a target on every
+/// import. Symbols without one are named after their qualified name or file, and
+/// imports without one are dropped, so a single file cannot fail the export of
+/// the whole repository. Returns a diagnostic when anything was changed.
+fn repair_empty_names(output: &mut ParseOutput, path: &str) -> Option<Diagnostic> {
+    let file_name = path.rsplit('/').next().unwrap_or(path);
+    let mut first_range = None;
+    let mut unnamed = 0usize;
+    for symbol in &mut output.symbols {
+        if !symbol.name.is_empty() && !symbol.qualified_name.is_empty() {
+            continue;
+        }
+        if symbol.name.is_empty() {
+            symbol.name = symbol
+                .qualified_name
+                .rsplit('.')
+                .find(|part| !part.is_empty())
+                .unwrap_or(file_name)
+                .to_string();
+        }
+        if symbol.qualified_name.is_empty() {
+            symbol.qualified_name = symbol.name.clone();
+        }
+        unnamed += 1;
+        first_range.get_or_insert_with(|| symbol.range.clone());
+    }
+    let mut dropped = 0usize;
+    output.imports.retain(|import| {
+        if import.target.is_empty() {
+            dropped += 1;
+            first_range.get_or_insert_with(|| import.range.clone());
+        }
+        !import.target.is_empty()
+    });
+    if unnamed == 0 && dropped == 0 {
+        return None;
+    }
+    Some(Diagnostic::new(
+        Severity::Warning,
+        "parse.empty_name",
+        format!(
+            "{unnamed} symbol(s) without a name were given one and {dropped} import(s) without a target were left out"
+        ),
+        Some(path.to_string()),
+        first_range,
+    ))
+}
+
 fn zero_range() -> pcara_semantic::SourceRange {
     pcara_semantic::SourceRange::new(1, 1, 1, 1, 0, 0)
 }
@@ -1100,6 +1149,64 @@ mod tests {
         }
         let mut file = fs::File::create(path).expect("create file");
         file.write_all(contents.as_bytes()).expect("write file");
+    }
+
+    /// Returns parses whose names and import targets are blank.
+    struct BlankNames;
+
+    impl ParseCache for BlankNames {
+        fn get(&mut self, key: &ParseCacheKey) -> Option<ParseOutput> {
+            let source = b"import x from './b';\nexport class A {}\n";
+            let language = pcara_language::get(&key.language_id)?;
+            let parser = pcara_parser_ts::parsers()
+                .into_iter()
+                .find(|parser| parser.language_id() == language.id)?;
+            let mut output = parser.parse(&SourceFile {
+                path: &key.path,
+                language,
+                content: source,
+            });
+            for symbol in &mut output.symbols {
+                symbol.name.clear();
+            }
+            output.symbols[0].qualified_name.clear();
+            for import in &mut output.imports {
+                import.target.clear();
+            }
+            Some(output)
+        }
+
+        fn put(&mut self, _key: ParseCacheKey, _output: &ParseOutput) {}
+    }
+
+    #[test]
+    fn empty_names_are_repaired_and_reported_for_their_file() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        write(
+            &temp.path().join("src/a.ts"),
+            "import x from './b';\nexport class A {}\n",
+        );
+        let result = scan_with_cache(
+            temp.path(),
+            &ScanConfig::default(),
+            Some(&mut BlankNames as &mut dyn ParseCache),
+        )
+        .expect("scan");
+        let names: Vec<(&str, &str)> = result
+            .snapshot
+            .symbols
+            .iter()
+            .map(|symbol| (symbol.name.as_str(), symbol.qualified_name.as_str()))
+            .collect();
+        assert_eq!(names, [("a.ts", "a.ts"), ("A", "src.a.A")]);
+        assert!(result.snapshot.imports.is_empty());
+        let diagnostic = result
+            .snapshot
+            .diagnostics
+            .iter()
+            .find(|diagnostic| diagnostic.code == "parse.empty_name")
+            .expect("diagnostic");
+        assert_eq!(diagnostic.path.as_deref(), Some("src/a.ts"));
     }
 
     #[test]

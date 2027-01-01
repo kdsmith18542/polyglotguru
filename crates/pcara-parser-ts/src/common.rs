@@ -117,7 +117,7 @@ fn truncate(value: &str, max_chars: usize) -> String {
     result
 }
 
-/// Dotted module name for a repository-relative path.
+/// Dotted module name for a repository-relative path. Never empty.
 pub(crate) fn module_name(path: &str) -> String {
     let lower = path.to_ascii_lowercase();
     let extension_len = if lower.ends_with(".tsx") || lower.ends_with(".sol") {
@@ -130,7 +130,7 @@ pub(crate) fn module_name(path: &str) -> String {
     let without_extension = &path[..path.len() - extension_len];
     let dotted = without_extension.replace('/', ".");
     let is_rust = lower.ends_with(".rs");
-    if let Some(parent) = dotted.strip_suffix(".__init__") {
+    let module = if let Some(parent) = dotted.strip_suffix(".__init__") {
         parent.to_string()
     } else if let Some(parent) = dotted.strip_suffix(".mod").filter(|_| is_rust) {
         parent.to_string()
@@ -138,7 +138,29 @@ pub(crate) fn module_name(path: &str) -> String {
         "module".to_string()
     } else {
         dotted
+    };
+    if module.is_empty() {
+        "module".to_string()
+    } else {
+        module
     }
+}
+
+/// Last segment of a module name. When stray dots leave that segment empty, as
+/// in `service..ts` or `pkg./mod.rs`, this is the last non-empty part of the
+/// file name without its extension, or the file name itself. Never empty for a
+/// non-empty path.
+pub(crate) fn module_short_name(path: &str, module: &str) -> String {
+    let last = module.rsplit('.').next().unwrap_or(module);
+    if !last.is_empty() {
+        return last.to_string();
+    }
+    let file_name = path.rsplit('/').next().unwrap_or(path);
+    file_name
+        .rsplit_once('.')
+        .and_then(|(stem, _)| stem.rsplit('.').find(|part| !part.is_empty()))
+        .unwrap_or(file_name)
+        .to_string()
 }
 
 pub(crate) fn qualify(module: &str, parents: &[String], name: &str) -> String {
@@ -309,6 +331,46 @@ mod tests {
         assert_eq!(module_name("src/vault/mod.rs"), "src.vault");
         assert_eq!(module_name("pkg/mod.py"), "pkg.mod");
         assert_eq!(module_name("contracts/Vault.sol"), "contracts.Vault");
+    }
+
+    #[test]
+    fn module_short_names_keep_the_last_segment() {
+        for (path, expected) in [
+            ("pkg/service.py", "service"),
+            ("pkg/__init__.py", "pkg"),
+            ("__init__.py", "module"),
+            ("src/vault/mod.rs", "vault"),
+            ("mod.rs", "mod"),
+            ("contracts/Vault.sol", "Vault"),
+            ("types/api.d.ts", "d"),
+            ("config/service.test.ts", "test"),
+        ] {
+            assert_eq!(module_short_name(path, &module_name(path)), expected);
+        }
+    }
+
+    #[test]
+    fn unusual_file_names_never_give_an_empty_module() {
+        for (path, module, short) in [
+            ("config/service.test..ts", "config.service.test.", "test"),
+            ("a...tsx", "a..", "a"),
+            ("a..py", "a.", "a"),
+            ("a..rs", "a.", "a"),
+            ("a..sol", "a.", "a"),
+            (".ts", "module", "module"),
+            ("pkg/.sol", "pkg.", ".sol"),
+            ("...py", "..", "...py"),
+            (".hidden.ts", ".hidden", "hidden"),
+            (".mod.rs", "module", "module"),
+            (".__init__.py", "module", "module"),
+            ("pkg./mod.rs", "pkg.", "mod"),
+            ("pkg./__init__.py", "pkg.", "__init__"),
+            ("..dir/a.ts", "..dir.a", "a"),
+            ("dir../a.ts", "dir...a", "a"),
+        ] {
+            assert_eq!(module_name(path), module, "{path}");
+            assert_eq!(module_short_name(path, module), short, "{path}");
+        }
     }
 
     #[test]

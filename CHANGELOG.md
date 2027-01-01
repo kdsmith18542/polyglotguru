@@ -103,6 +103,8 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
 
 - `serde_json` and `rusqlite` updated to clear published advisories.
 - GitHub Actions are pinned to commits and container images to digests.
+- A crafted repository can no longer hang a scan with many wildcards in a Cargo
+  workspace pattern or a `Forge.toml` glob.
 
 ### Legacy v1
 

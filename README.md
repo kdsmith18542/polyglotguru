@@ -1,5 +1,9 @@
 # Polyglot.Guru — PCARA engine
 
+[![CI](https://github.com/kdsmith18542/polyglotguru/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kdsmith18542/polyglotguru/actions/workflows/ci.yml)
+[![Rust 1.100.1](https://img.shields.io/badge/Rust-1.100.1-orange?logo=rust)](rust-toolchain.toml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 PCARA (Polyglot Codebase Analyzer & Refactor Assistant) is the local analysis
 engine behind Polyglot.Guru. The product/UI migration to the Polyglot.Guru name
 is Phase 3 work; the engine and repository retain the PCARA name.
@@ -313,10 +317,13 @@ Prerequisites: Rust 1.90 or newer (`rustup` recommended) and Git. No database,
 queue, Docker, network or AI provider is required.
 
 Install from a checkout with `cargo install --path crates/pcara-cli --locked`
-(or use `cargo run --locked -p pcara-cli -- ...`). Tagged releases (`v*`) are
-built by `.github/workflows/release.yml` for `x86_64-unknown-linux-gnu`,
-`aarch64-unknown-linux-gnu`, `x86_64-apple-darwin`, `aarch64-apple-darwin`
-and `x86_64-pc-windows-msvc`. Each archive (`.tar.gz`, or `.zip` on Windows)
+(or use `cargo run --locked -p pcara-cli -- ...`). Release archives for
+`x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-apple-darwin`,
+`aarch64-apple-darwin` and `x86_64-pc-windows-msvc` are built, checksummed and
+cross-verified by CI on `main`; `.github/workflows/release.yml` is a manual
+workflow that publishes those CI-tested artifacts as a draft release for
+offline signing (pushing a tag alone does not build or publish a release). Each
+archive (`.tar.gz`, or `.zip` on Windows)
 contains the `pcara` binary, all published schemas and registry, `LICENSE`,
 `NOTICE`, `THIRD_PARTY.md`, `sbom.cdx.json`, `CHANGELOG.md` and `README.md`;
 per-archive `.sha256` files and a combined `SHA256SUMS` are attached. Verify
@@ -325,10 +332,11 @@ the checksum (`sha256sum -c` or `shasum -a 256 -c`) before installing and run
 [`release-keys/trusted.txt`](release-keys/trusted.txt), releases also carry a
 hybrid Ed25519 + ML-DSA-65 signature over `SHA256SUMS`; check it with
 `pcara release verify` as described in
-[docs/RELEASE-SIGNING.md](docs/RELEASE-SIGNING.md).
+[docs/RELEASE-SIGNING.md](docs/RELEASE-SIGNING.md) and the release steps in
+[docs/development.md](docs/development.md).
 
 ```sh
-git clone https://github.com/kdsmith18542/pcara.git
+git clone https://github.com/kdsmith18542/polyglotguru.git
 cd pcara
 
 cargo run --locked -p pcara-cli -- doctor
@@ -387,6 +395,33 @@ UI/auth reuse. Do not deploy the legacy stack as the supported product.
 4. **View Results**: Explore detailed analysis results and visualizations
 5. **RAG Queries**: disabled in legacy v1 (returns 503); see Phase 3 AI provider/egress work
 
+## Development
+
+Prerequisites: Rust 1.100.1 (MSRV 1.90), Git, and Python 3 for scripts. From
+the repository root:
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo run --locked -p pcara-cli -- doctor --json
+```
+
+See [`docs/development.md`](docs/development.md) for layout, local tests,
+fixtures, coverage thresholds, the full CI job matrix (including native
+platform tests, release packaging/cross-verification, supply-chain, gVisor
+worker sandbox and legacy v1 checks), nightly Apple silicon and the manual
+release process.
+
+## Security
+
+Please report vulnerabilities privately; the [security policy](SECURITY.md)
+explains the private reporting channel, scope, security boundaries and known
+limits. Never commit API keys, tokens, signing keys or `.env` files. The
+analysis engine treats repository content as untrusted data and never executes
+repository code; only the explicit opt-in Linux-only CryptoSec worker runs a
+sandboxed project toolchain under gVisor.
+
 ## Contributing
 
 1. Fork the repository
@@ -400,6 +435,7 @@ UI/auth reuse. Do not deploy the legacy stack as the supported product.
 - [CHANGELOG.md](CHANGELOG.md) — notable changes and schema versions
 - [SECURITY.md](SECURITY.md) — reporting and security boundaries
 - [CONTRIBUTING.md](CONTRIBUTING.md) — build/test/contract workflow
+- [docs/development.md](docs/development.md) — building, testing, CI jobs, release packaging and limitations
 - [NOTICE](NOTICE) and [THIRD_PARTY.md](THIRD_PARTY.md) — license and dependency inventory
 - [sbom.cdx.json](sbom.cdx.json) — CycloneDX SBOM generated from Cargo metadata
 - [services/v1-sbom.cdx.json](services/v1-sbom.cdx.json) — CycloneDX SBOM for legacy v1 lockfiles

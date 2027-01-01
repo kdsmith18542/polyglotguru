@@ -65,14 +65,25 @@ def test_compose_and_all_dockerfiles_pin_image_digests():
             assert digest in sbom_digests, f"{digest} missing from v1 SBOM ({path})"
 
 
-def test_release_workflow_builds_all_platforms_and_publishes_checksums():
-    workflow = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
-    )
+SHA_PIN_RE = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
+
+
+def _workflow(name: str) -> tuple[str, dict]:
+    text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+    return text, yaml.safe_load(text)
+
+
+def _pinned_action(step: dict) -> bool:
+    uses = str(step.get("uses", ""))
+    return bool(SHA_PIN_RE.match(uses.split()[0])) if uses else False
+
+
+def test_ci_packages_and_verifies_all_release_targets():
+    _, workflow = _workflow("ci.yml")
     jobs = workflow["jobs"]
-    assert "test" in jobs and "build" in jobs and "release" in jobs
-    assert jobs["build"]["needs"] == "test"
-    include = jobs["build"]["strategy"]["matrix"]["include"]
+    assert {"rust", "platform-tests", "package", "cross-verify", "coverage", "release-policy"} <= set(jobs)
+    package = jobs["package"]
+    include = package["strategy"]["matrix"]["include"]
     targets = {entry["target"] for entry in include}
     assert targets == EXPECTED_TARGETS
     for entry in include:
@@ -81,20 +92,59 @@ def test_release_workflow_builds_all_platforms_and_publishes_checksums():
             assert entry["ext"] == ".exe"
         else:
             assert entry.get("ext", "") == ""
-    build_text = json.dumps(jobs["build"])
-    assert "cargo build --release --locked --target" in build_text
-    assert "scripts/package_release.py" in build_text
-    assert "actions/upload-artifact@v4" in build_text
-    release_text = json.dumps(jobs["release"])
-    assert "actions/download-artifact@v4" in release_text
-    assert "SHA256SUMS" in release_text
-    assert "softprops/action-gh-release@v2" in release_text
+    package_text = json.dumps(package)
+    assert "cargo build --release --locked --target" in package_text
+    assert "scripts/package_release.py" in package_text
+    upload = next(
+        step for step in package["steps"] if str(step.get("uses", "")).startswith("actions/upload-artifact@")
+    )
+    assert _pinned_action(upload)
+    cross = jobs["cross-verify"]
+    assert cross["needs"] == "package"
+    assert {entry["target"] for entry in cross["strategy"]["matrix"]["include"]} == EXPECTED_TARGETS
+    cross_text = json.dumps(cross)
+    assert "doctor" in cross_text and "--json" in cross_text and ".sha256" in cross_text
+    download = next(
+        step for step in cross["steps"] if str(step.get("uses", "")).startswith("actions/download-artifact@")
+    )
+    assert _pinned_action(download)
+
+
+def test_release_workflow_uses_ci_built_artifacts():
+    text, workflow = _workflow("release.yml")
+    assert "workflow_dispatch:" in text
+    assert not re.search(r"^\s*push:", text, re.M), "release must not be tag-triggered"
+    jobs = workflow["jobs"]
+    assert {"check", "publish"} <= set(jobs)
+    check_text = json.dumps(jobs["check"])
+    assert "ci.yml" in check_text
+    assert "pcara-dist-*" in check_text
+    assert "run-id" in check_text
+    assert "SHA256SUMS" in check_text and "CHANGELOG.md" in check_text
+    assert all(_pinned_action(step) for step in jobs["check"]["steps"] if step.get("uses"))
+    publish_text = json.dumps(jobs["publish"])
+    assert "SHA256SUMS" in publish_text and "sha256sum -c" in publish_text
+    assert "gh release create" in publish_text and "--draft" in publish_text
+    for target in EXPECTED_TARGETS:
+        assert target in check_text and target in publish_text
+    assert all(_pinned_action(step) for step in jobs["publish"]["steps"] if step.get("uses"))
+
+
+def test_workflows_pin_actions_to_full_shas_and_dependabot_exists():
+    for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+        for match in re.finditer(r"uses:\s*([^\s#]+)", path.read_text(encoding="utf-8")):
+            ref = match.group(1)
+            if ref.startswith("./"):
+                continue
+            assert SHA_PIN_RE.match(ref), f"{path}: action is not pinned to a full SHA: {ref}"
+    dependabot = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+    assert dependabot["version"] == 2
+    ecosystems = {entry["package-ecosystem"] for entry in dependabot["updates"]}
+    assert {"github-actions", "cargo"} <= ecosystems
 
 
 def test_ci_coverage_job_enforces_thresholds_and_uploads_lcov():
-    workflow = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    )
+    _, workflow = _workflow("ci.yml")
     coverage = workflow["jobs"]["coverage"]
     thresholds = coverage["env"]
     assert set(thresholds) >= {
@@ -111,8 +161,9 @@ def test_ci_coverage_job_enforces_thresholds_and_uploads_lcov():
     assert "--fail-under-regions" in runs
     assert "--lcov" in runs and "lcov.info" in runs
     upload = next(
-        step for step in coverage["steps"] if step.get("uses") == "actions/upload-artifact@v4"
+        step for step in coverage["steps"] if str(step.get("uses", "")).startswith("actions/upload-artifact@")
     )
+    assert _pinned_action(upload)
     assert upload["with"]["path"] == "lcov.info"
     assert "release-policy" in workflow["jobs"]
 

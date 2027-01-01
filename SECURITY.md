@@ -2,12 +2,12 @@
 
 ## Reporting a vulnerability
 
-Report suspected vulnerabilities privately to the repository maintainers via a
-GitHub security advisory or the maintainer contact listed on the repository
-profile. Do not open a public issue containing exploit details, credentials,
-private source code or active attack instructions. Include the affected
-version/commit, reproduction steps that do not execute untrusted repository
-code, and impact.
+Please do not report a vulnerability in a public issue, pull request or
+discussion. [Report it privately on GitHub](https://github.com/kdsmith18542/polyglotguru/security/advisories/new)
+(or use the maintainer contact listed on the repository profile) instead.
+Include the affected version/commit, reproduction steps that do not execute
+untrusted repository code, and impact. Do not include credentials, private
+source code or active attack instructions.
 
 ## Scope and boundaries
 
@@ -83,7 +83,10 @@ path.
   `services/common/repo_clone.py`.
 - CI denies compiler/clippy warnings and runs tests, fixture scans,
   validation, a coverage floor (lines/functions ≥ 80%, regions ≥ 75%) and
-  supply-chain checks. Release artifacts include checksums and the published
-  schemas for Linux, macOS and Windows targets; container base images in the
-  legacy stack are pinned by manifest digest.
+  supply-chain checks. GitHub Actions are pinned to full commit SHAs and
+  updated by Dependabot. Release artifacts include checksums and the published
+  schemas for Linux, macOS and Windows targets; the manual release workflow
+  publishes only CI-built and cross-verified artifacts as a draft for offline
+  signing. Container base images in the legacy stack are pinned by manifest
+  digest.
 - Report dependency concerns through the same private channel.

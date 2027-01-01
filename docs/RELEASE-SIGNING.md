@@ -84,8 +84,11 @@ Releases are signed offline (ADR-0030): the private key never goes to CI or
 GitHub. The release workflow does not check the signature, so verify it
 yourself before publishing.
 
-1. Push the tag. The release workflow builds the archives and `SHA256SUMS`
-   and creates a draft release.
+1. Merge the version bump and changelog to `main`, wait for CI to pass, then
+   run the manual release workflow with `-f publish=true` for the matching
+   `v<version>` tag (see [`development.md`](development.md)). It publishes
+   only the CI-built, cross-verified archives, writes the combined
+   `SHA256SUMS` and creates a draft release; pushing a tag alone does nothing.
 2. Download `SHA256SUMS` from the draft and run, on the computer that holds
    the key:
 

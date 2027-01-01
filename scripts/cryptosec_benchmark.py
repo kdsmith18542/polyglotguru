@@ -381,10 +381,10 @@ def run_project(pcara: Path, corpus_dir: Path, output_dir: Path, project: dict) 
     )
     # Exit 3 means findings met a --fail-on threshold; none is set here.
     if result.returncode != 0:
-        raise RuntimeError(
-            f"pcara check failed for {project['name']} (exit {result.returncode}): "
-            f"{result.stderr.strip()}"
-        )
+        # A project pcara cannot analyse stays in the totals with nothing found.
+        scored = score(project, [])
+        scored["error"] = f"exit {result.returncode}: {result.stderr.strip()}"
+        return scored
     summary = json.loads(result.stdout)
     findings = json.loads((out / "findings.json").read_text(encoding="utf-8"))
     scored = score(project, findings)
@@ -396,6 +396,8 @@ def run_project(pcara: Path, corpus_dir: Path, output_dir: Path, project: dict) 
 
 def print_text(results: list[dict]) -> None:
     for result in results:
+        if result.get("error"):
+            print(f"{result['name']} @ {result['tag']}: pcara check FAILED ({result['error']})")
         recall = result["issue_recall"]
         issue_text = (
             f"issues: file hits {result['issues_found_in_file']}/{result['known_issues']}, "

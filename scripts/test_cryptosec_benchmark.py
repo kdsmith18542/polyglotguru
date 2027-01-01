@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parent / "cryptosec_benchmark.py"
 spec = importlib.util.spec_from_file_location("cryptosec_benchmark", SCRIPT)
@@ -246,6 +248,18 @@ class ScoringTests(unittest.TestCase):
         result = bench.score(project, [])
         self.assertIsNone(result["issue_recall"])
         self.assertIsNone(result["class_recall"])
+
+    def test_a_project_pcara_cannot_analyse_scores_zero(self) -> None:
+        failed = subprocess.CompletedProcess([], 1, stdout="", stderr="cannot export")
+        with (
+            mock.patch.object(bench, "ensure_checkout", return_value=Path("checkout")),
+            mock.patch.object(bench, "ground_truth_errors", return_value=[]),
+            mock.patch.object(bench.subprocess, "run", return_value=failed),
+        ):
+            result = bench.run_project(Path("pcara"), Path("corpus"), Path("out"), self.project)
+        self.assertEqual(result["error"], "exit 1: cannot export")
+        self.assertEqual(result["known_issues"], 2)
+        self.assertEqual(result["issues_found_by_class_rule"], 0)
 
 
 if __name__ == "__main__":

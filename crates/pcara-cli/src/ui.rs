@@ -2706,8 +2706,7 @@ mod tests {
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
         let ok = loop {
             let response = raw_exchange(addr, request.as_bytes());
-            if response.starts_with("HTTP/1.1 200 OK\r\n")
-                || std::time::Instant::now() >= deadline
+            if response.starts_with("HTTP/1.1 200 OK\r\n") || std::time::Instant::now() >= deadline
             {
                 break response;
             }

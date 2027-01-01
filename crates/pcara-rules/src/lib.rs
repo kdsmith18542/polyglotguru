@@ -527,7 +527,8 @@ fn not_checked() -> Vec<String> {
         "Solidity: only signature encodings, calldata suffixes, parallel array lengths, unread proof elements, proxy admin functions, first-writer ownership and three syntax-local economic checks (unbounded setters, divide-before-multiply, msg.value in loops) are checked; economic findings are candidates, not confirmed losses or financial advice, and Solidity test, mock and script paths are skipped".to_string(),
         "data flow beyond one function; untrusted input is recognised by parameter names and types. RUST-UNVERIFIED-001 follows verification calls through same-crate functions and callers across the Cargo workspace by name only (no traits, generics, macros, struct fields or renamed values)".to_string(),
         "call graph: findings are not ranked by reachability".to_string(),
-        "collection limits enforced in another file, by a bounded channel or by the protocol are not seen by RUST-UNBOUNDED-001; Rust test helpers and mocks are skipped by it".to_string(),
+        "collection limits enforced in another file, by a bounded channel or by the protocol are not seen by RUST-UNBOUNDED-001".to_string(),
+        "Rust test helpers, mocks and value generators are checked only for unsafe code and the post-quantum inventory; code that decodes the node's own database is not checked for panics, and an is_some() or is_ok() test earlier in a function counts as a guard without following its branches".to_string(),
         "macro-expanded code and cfg-gated code are read as written".to_string(),
         "Cargo profiles: overflow-checks settings are not read".to_string(),
     ]

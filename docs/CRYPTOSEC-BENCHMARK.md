@@ -63,14 +63,26 @@ names.
 
 | Project | Files analysed | Findings | Class hits | File hits | Unmatched alarms | Inventory |
 |---|---:|---:|---:|---:|---:|---:|
-| Zebra | 749 of 1,462 | 326 | 6 / 15 | 14 / 15 | 6 | 6 / 6 |
-| Lighthouse | 898 of 1,234 | 206 | 2 / 4 | 3 / 4 | 10 | 2 / 2 |
-| BDK wallet | 45 of 68 | 50 | 1 / 1 | 1 / 1 | 1 | 1 / 1 |
+| Zebra | 749 of 1,462 | 174 | 6 / 15 | 14 / 15 | 6 | 6 / 6 |
+| Lighthouse | 898 of 1,234 | 80 | 2 / 4 | 3 / 4 | 10 | 2 / 2 |
+| BDK wallet | 45 of 68 | 49 | 1 / 1 | 1 / 1 | 1 | 1 / 1 |
 | OpenZeppelin Contracts | 266 of 487 | 18 | 6 / 6 | 6 / 6 | 0 | 1 / 1 |
 | Consensus specs | 544 of 751 | 2 | n/a | n/a | 0 | 2 / 2 |
-| **Total** | | **602** | **15 / 26** | **24 / 26** | **17** | **12 / 12** |
+| **Total** | | **323** | **15 / 26** | **24 / 26** | **17** | **12 / 12** |
 
 Exposure: 5 of 10 exact, 7 of 10 in the right group.
+
+### Findings by rule
+
+| Rule | Findings | Kind |
+|---|---:|---|
+| `PQC-INV-001` | 96 | inventory |
+| `RUST-PANIC-001` | 92 | robustness |
+| `RUST-ARITH-001` | 46 | arithmetic |
+| `RUST-UNSAFE-001` | 25 | inventory |
+| `RUST-NONDET-001` | 21 | determinism |
+| `RUST-SECRET-001` | 9 | secrets |
+| Rules that target a bug class | 34 | see the tables below |
 
 ### What each class hit shows
 

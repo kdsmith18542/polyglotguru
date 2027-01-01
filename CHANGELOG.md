@@ -45,6 +45,9 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
   (`RUST-COPY-001`).
 - A post-quantum cryptography inventory (`PQC-INV-001`) with an exposure tier
   for each use.
+- The Rust rules skip test helpers, metrics, constants, checked amount types,
+  full-range slices and the node's own database, so they raise fewer false
+  alarms.
 
 **CryptoSec**
 

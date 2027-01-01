@@ -1481,4 +1481,69 @@ mod tests {
         ];
         assert_eq!(counts("src/key.rs", SECRET, &loud), [1; 4]);
     }
+
+    #[test]
+    fn positions_below_the_length_are_quiet() {
+        let quiet = [
+            "fn f(data: &[u8]) { let mut i = 0; while i < data.len() { g(data[i]); i += 1; } }",
+            "fn f(data: &[u8], i: usize) -> u8 { if i >= data.len() { return 0; } data[i] }",
+            "fn f(data: &[u8], i: usize) -> bool { i + 2 < data.len() && data[i + 2] == 1 }",
+            "fn f(data: &[u8]) { let mut i = 0; while i < data.len() { match data[i] { b'+' => i += 1, b'%' if i + 2 < data.len() => { g(data[i + 1], data[i + 2]); i += 3; } _ => i += 1 } } }",
+            "fn f(data: &[u8], i: usize) { if i <= data.len() { g(&data[..i], &data[i..]); } }",
+            "fn f(data: &[u8], i: u32) -> u8 { if data.len() > (i as usize) { data[i as usize] } else { 0 } }",
+            "fn f(input: &str) { let data = input.as_bytes(); let mut i = 0; while i < data.len() { g(data[i]); i += 1; } }",
+        ];
+        assert_eq!(counts("src/net.rs", PANIC, &quiet), [0; 7]);
+        let loud = [
+            "fn f(data: &[u8], i: usize) { if i <= data.len() { g(data[i]); } }",
+            "fn f(data: &[u8], i: usize) { if i < data.len() { g(data[i + 1]); } }",
+            // `i + 4` can wrap around to a small number.
+            "fn f(data: &[u8], i: usize) { if i + 4 < data.len() { g(data[i]); } }",
+            "fn f(data: &[u8]) { let mut i = 0; while i < data.len() { i += 1; g(data[i]); } }",
+            "fn f(data: &[u8]) { let mut i = 0; while i < data.len() { loop { g(data[i]); i += 1; } } }",
+            "fn f(data: &[u8], mut i: usize) { if i < data.len() { next(&mut i); g(data[i]); } }",
+            "fn f(data: &[u8], mut i: usize) { if i < data.len() { match k { 1 => i += 1, _ => {} } g(data[i]); } }",
+            "fn f(data: &[u8], mut i: usize) { if i < data.len() { loop { match k { 1 => i += 1, _ => g(data[i]) } } } }",
+            "fn f(data: &[u8], i: usize) { if i < data.len() { let i = next(i); g(data[i]); } }",
+            "fn f(data: &[u8], i: usize) { if i < other.len() { g(data[i]); } }",
+            "fn f(data: &[u8], i: usize) { if i < data.len() { g(0); } else { g(data[i]); } }",
+            "fn f(data: &mut Vec<u8>, i: usize) { if i < data.len() { data.clear(); g(data[i]); } }",
+            "fn f(all: &mut Vec<u8>, i: usize) { let data = all; if i < data.len() { data.clear(); g(data[i]); } }",
+            "fn f(data: &str, i: usize) { if i < data.len() { g(&data[i..]); } }",
+            "fn f(data: &[u8], i: usize) { while i < data.len() || more() { g(data[i]); } }",
+        ];
+        assert_eq!(counts("src/net.rs", PANIC, &loud), [1; 15]);
+    }
+
+    #[test]
+    fn positions_made_from_the_value_are_quiet() {
+        let quiet = [
+            "fn f(data: &[u8], n: usize) { let n = n.min(data.len()); g(&data[..n], &data[n..]); }",
+            "fn f(data: &[u8], a: usize, b: usize) { let b = b.max(a).min(data.len()); g(&data[..b]); }",
+            "fn f(data: &str) -> Option<()> { let at = data.find(['\\'', '\"'])?; g(data.as_bytes()[at], &data[at + 1..]); }",
+            "fn f(data: &str) { if let Some(at) = data.find(\"://\") { g(&data[..at], &data[at + 3..]); } }",
+            "fn f(data: &str, mark: &str) { let Some(at) = data.find(mark) else { return; }; g(&data[at..]); }",
+            "fn f(data: &str) { data.find('/').map(|at| g(&data[at..])); }",
+            "fn f(data: &[u8]) { if let Some(at) = data.iter().position(|b| *b == 0) { g(data[at], &data[at + 1..]); } }",
+        ];
+        assert_eq!(counts("src/net.rs", PANIC, &quiet), [0; 7]);
+        let loud = [
+            "fn f(data: &[u8], n: usize) { let n = n.min(other.len()); g(&data[..n]); }",
+            "fn f(data: &[u8], n: usize) { let n = n.min(data.len()); g(data[n]); }",
+            "fn f(data: &[u8], n: usize) { let n = n.min(data.len()); g(&data[n + 1..]); }",
+            "fn f(data: &[u8], n: usize) { let n = n.min(data.len()) + 1; g(&data[..n]); }",
+            "fn f(data: &[u8], n: usize) { let n = n.min(data.len()); let n = next(n); g(&data[..n]); }",
+            "fn f(data: &[u8], n: usize) { let mut n = n.min(data.len()); n += 1; g(&data[..n]); }",
+            // Text can be cut inside a character.
+            "fn f(data: &str, n: usize) { let n = n.min(data.len()); g(&data[..n]); }",
+            "fn f(data: &str) { if let Some(at) = data.find('é') { g(&data[at + 1..]); } }",
+            "fn f(data: &str, mark: &str) { if let Some(at) = data.find(mark) { g(&data[at + 1..]); } }",
+            "fn f(data: &str) { if let Some(at) = data.find(\"://\") { g(&data[at + 4..]); } }",
+            "fn f(data: &str) { if let Some(at) = other.find('/') { g(&data[at..]); } }",
+            "fn f(data: &str, mark: &str) { if let Some(at) = data.rfind(mark) { g(data.as_bytes()[at]); } }",
+            "fn f(data: &str, at: usize) { if let Some(at) = data.find('/') { g(0); } else { g(&data[at..]); } }",
+            "fn f(data: &[u8]) { if let Some(at) = data.iter().skip(1).position(|b| *b == 0) { g(data[at + 1]); } }",
+        ];
+        assert_eq!(counts("src/net.rs", PANIC, &loud), [1; 14]);
+    }
 }

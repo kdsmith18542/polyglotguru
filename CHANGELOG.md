@@ -11,6 +11,12 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
   language is not parsed, an import with a matching name could not be resolved,
   or its language has no links to the repository's other languages. The JSON
   output lists the same under `warnings`.
+- HTTP links to servers written in Rust (axum, actix-web, Rocket) and Go
+  (`net/http`, gorilla/mux, chi, gin, echo, fiber).
+- Links between Tauri commands in Rust and the `invoke` calls that use them,
+  reported with the kind `other`.
+- TypeScript and JavaScript requests made through a helper that wraps `fetch`,
+  written over several lines, or with a base address such as `${API_BASE}`.
 
 ### Changed
 

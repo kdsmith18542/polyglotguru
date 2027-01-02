@@ -14,7 +14,8 @@ the evidence found on each side and one of two states:
 
 | Kind | Read from | Confirmed when |
 |---|---|---|
-| HTTP and OpenAPI | Python route decorators (with FastAPI router prefixes), OpenAPI JSON and YAML, TypeScript and JavaScript clients, `@hey-api/openapi-ts` generated clients | Method and normalized path match |
+| HTTP and OpenAPI | Python route decorators (with FastAPI router prefixes); Rust axum routers, actix-web and Rocket route attributes; Go `net/http`, gorilla/mux, chi, gin, echo and fiber routes; OpenAPI JSON and YAML; TypeScript and JavaScript clients, including helpers that wrap `fetch`; `@hey-api/openapi-ts` generated clients | Method and normalized path match |
+| Tauri commands | Rust `#[tauri::command]` functions; TypeScript and JavaScript `invoke` calls | The name is registered with `generate_handler!` and only one command has it |
 | gRPC | `.proto` files; Python, Go, C# and JavaScript/TypeScript servers; TypeScript and JavaScript clients | Package, service and method match |
 | C FFI | C headers; Python `ctypes`, CFFI and ctypesgen wrappers; Rust `extern "C"` | The exported symbol matches |
 | Message queues | Kafka, RabbitMQ, Redis, NATS and SQS calls in Python, TypeScript/JavaScript, Rust, Go and C# | Broker and topic match |
@@ -54,9 +55,18 @@ It fails if a checkout differs from its pin or any score drops below 1.0.
 
 ## Known limits
 
-- **HTTP:** only Python decorator routes are read as servers. Computed
-  prefixes and conditional routers are not evaluated. Request and response
-  bodies are not compared.
+- **HTTP:** only routes and requests with a literal path are read. Computed
+  prefixes and conditional routers are not evaluated, nor are actix-web
+  `scope`, Rocket `mount` and chi `Mount` prefixes. A Go route that does not
+  state its method gives a candidate at most. Python and Go HTTP clients are
+  not read. Request and response bodies are not compared.
+- **HTTP base addresses:** a base such as `${API_BASE}` is applied when it is a
+  constant with a literal value. Otherwise it is assumed to add no path, and the
+  host is never compared, so a request to another service with the same method
+  and path is linked too.
+- **Tauri:** links have the kind `other`; the extractor names `rust-tauri-command`
+  and `typescript-tauri-invoke` identify them. Plugin commands and events are
+  not read.
 - **gRPC:** C++ and Java servers, asynchronous Python frameworks and dynamic
   registration are not covered.
 - **Message queues and configuration:** topics and keys built at run time,

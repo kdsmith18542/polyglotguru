@@ -9,12 +9,16 @@
 
 use std::collections::BTreeMap;
 
+mod code;
 mod ffi;
 mod generated;
 mod grpc;
 mod http_python;
+mod js_calls;
 mod message;
+mod server_routes;
 mod shared_config;
+mod tauri;
 
 pub use ffi::extract_ffi_bridges;
 pub use generated::extract_generated_bridges;
@@ -80,7 +84,9 @@ pub fn extract_all_bridges(
     sources: &[SourceFile<'_>],
     symbols: &[SymbolLocation<'_>],
 ) -> Vec<ExtractedBridge> {
-    let mut bridges = extract_http_bridges(sources, symbols);
+    let calls = js_calls::extract_calls(sources);
+    let mut bridges = http_bridges(sources, symbols, &calls);
+    bridges.extend(tauri::extract_tauri_bridges(sources, symbols, &calls));
     bridges.extend(extract_grpc_bridges(sources, symbols));
     bridges.extend(extract_ffi_bridges(sources, symbols));
     bridges.extend(extract_message_bridges(sources, symbols));
@@ -111,13 +117,21 @@ pub(crate) fn symbol_for_line(
         .map(|symbol| symbol.symbol_id.to_string())
 }
 
-/// Extract HTTP/OpenAPI bridges from Python route decorators, OpenAPI JSON
+/// Extract HTTP/OpenAPI bridges from Python, Rust and Go routes, OpenAPI
 /// documents and TypeScript/JavaScript client calls.
 pub fn extract_http_bridges(
     sources: &[SourceFile<'_>],
     symbols: &[SymbolLocation<'_>],
 ) -> Vec<ExtractedBridge> {
-    let mut server = Vec::new();
+    http_bridges(sources, symbols, &js_calls::extract_calls(sources))
+}
+
+fn http_bridges(
+    sources: &[SourceFile<'_>],
+    symbols: &[SymbolLocation<'_>],
+    calls: &BTreeMap<String, Vec<js_calls::JsCall>>,
+) -> Vec<ExtractedBridge> {
+    let mut server = server_routes::extract_rust_routes(sources, symbols);
     let mut openapi = Vec::new();
     let mut client = Vec::new();
     let python_index = http_python::PythonRouteIndex::build(sources);
@@ -125,6 +139,8 @@ pub fn extract_http_bridges(
         let lower = source.path.to_ascii_lowercase();
         if lower.ends_with(".py") {
             server.extend(extract_python_routes(source, symbols, &python_index));
+        } else if lower.ends_with(".go") {
+            server.extend(server_routes::extract_go_routes(source, symbols));
         } else if lower.ends_with(".json") || lower.ends_with(".yaml") || lower.ends_with(".yml") {
             openapi.extend(extract_openapi(source));
         } else if lower.ends_with(".ts")
@@ -132,28 +148,28 @@ pub fn extract_http_bridges(
             || lower.ends_with(".js")
             || lower.ends_with(".jsx")
         {
-            client.extend(extract_typescript_clients(source, symbols));
+            client.extend(extract_typescript_clients(source, symbols, calls));
         }
     }
 
     let mut bridges = Vec::new();
-    for left in &server {
-        for right in &client {
-            if let Some(bridge) = correlate(left, right, BridgeKind::Http) {
-                bridges.push(bridge);
-            }
+    for (left, right) in [(&server, &client), (&openapi, &client), (&openapi, &server)] {
+        let mut by_path: BTreeMap<String, Vec<&EndpointRecord>> = BTreeMap::new();
+        for record in left {
+            by_path
+                .entry(normalize_path(&record.endpoint.target))
+                .or_default()
+                .push(record);
         }
-    }
-    for schema in &openapi {
-        for right in &client {
-            if let Some(bridge) = correlate(schema, right, BridgeKind::Http) {
-                bridges.push(bridge);
-            }
-        }
-        for right in &server {
-            if let Some(bridge) = correlate(schema, right, BridgeKind::Http) {
-                bridges.push(bridge);
-            }
+        for record in right {
+            let Some(same_path) = by_path.get(&normalize_path(&record.endpoint.target)) else {
+                continue;
+            };
+            bridges.extend(
+                same_path
+                    .iter()
+                    .filter_map(|other| correlate(other, record, BridgeKind::Http)),
+            );
         }
     }
     bridges.sort_by(|a, b| a.bridge_id.cmp(&b.bridge_id));
@@ -198,12 +214,23 @@ fn correlate(
         )
     };
 
+    let facts = [("relation", relation), ("normalized_path", &left_path)];
+    Some(build_bridge(left, right, kind, (state, confidence), &facts))
+}
+
+/// Join two endpoints, adding `facts` to the evidence of both.
+pub(crate) fn build_bridge(
+    left: &EndpointRecord,
+    right: &EndpointRecord,
+    kind: BridgeKind,
+    (state, confidence): (BridgeState, Confidence),
+    facts: &[(&str, &str)],
+) -> ExtractedBridge {
     let mut evidence = vec![left.evidence.clone(), right.evidence.clone()];
     for item in &mut evidence {
-        item.facts
-            .insert("relation".to_string(), relation.to_string());
-        item.facts
-            .insert("normalized_path".to_string(), left_path.clone());
+        for (name, value) in facts {
+            item.facts.insert((*name).to_string(), (*value).to_string());
+        }
     }
     evidence.sort_by(|a, b| {
         (
@@ -247,7 +274,7 @@ fn correlate(
                 .unwrap_or_else(|| target_endpoint.range.start_byte.to_string()),
         ],
     );
-    Some(ExtractedBridge {
+    ExtractedBridge {
         bridge_id,
         kind,
         state,
@@ -255,7 +282,7 @@ fn correlate(
         source: source_endpoint,
         target: target_endpoint,
         evidence,
-    })
+    }
 }
 
 fn extract_openapi(source: &SourceFile<'_>) -> Vec<EndpointRecord> {
@@ -522,83 +549,98 @@ pub(crate) fn find_matching_delimiter(
 fn extract_typescript_clients(
     source: &SourceFile<'_>,
     symbols: &[SymbolLocation<'_>],
+    calls: &BTreeMap<String, Vec<js_calls::JsCall>>,
 ) -> Vec<EndpointRecord> {
-    let Ok(text) = std::str::from_utf8(source.content) else {
-        return Vec::new();
-    };
-    let mut records = Vec::new();
-    let lines: Vec<&str> = text.split_inclusive('\n').collect();
-    let mut offset = 0usize;
-    for (index, line) in lines.iter().enumerate() {
-        let line_start = offset;
-        offset += line.len();
-        let mut searches: Vec<(&str, Option<String>, usize)> = Vec::new();
-        if let Some(pos) = line.find("fetch(") {
-            let method = extract_js_method(line, pos + "fetch(".len());
-            searches.push(("fetch", method, pos + "fetch(".len()));
-        }
-        for callee in ["axios", "api", "client", "http", "request"] {
-            for method in ["get", "post", "put", "patch", "delete"] {
-                let needle = format!("{callee}.{method}(");
-                if let Some(pos) = line.find(&needle) {
-                    searches.push((
-                        callee,
-                        Some(method.to_ascii_uppercase()),
-                        pos + needle.len(),
-                    ));
-                }
-            }
-        }
-        for (callee, method, arg_start) in searches {
-            let Some((target, consumed)) = parse_first_string(&line[arg_start..]) else {
-                continue;
-            };
-            if !(target.starts_with('/')
-                || target.starts_with("http://")
-                || target.starts_with("https://"))
-            {
-                continue;
-            }
-            let method = method.or_else(|| extract_js_method(line, arg_start + consumed));
-            let method = method.unwrap_or_else(|| "GET".to_string());
-            let range = byte_range(
-                source.content,
-                line_start,
-                line_start + line.trim_end().len(),
-            );
-            let symbol_id = symbols
-                .iter()
-                .filter(|symbol| {
-                    symbol.file_path == source.path
-                        && symbol.range.start_line <= index as u32 + 1
-                        && symbol.range.end_line > index as u32
-                })
-                .min_by_key(|symbol| symbol.range.byte_len())
-                .map(|symbol| symbol.symbol_id.to_string());
-            let mut facts = BTreeMap::new();
-            facts.insert("source".to_string(), "typescript-http-client".to_string());
-            facts.insert("callee".to_string(), callee.to_string());
-            records.push(EndpointRecord {
-                endpoint: ExtractedEndpoint {
-                    file_path: source.path.to_string(),
-                    symbol_id,
-                    role: "client".to_string(),
-                    method: Some(method),
-                    target,
-                    range: range.clone(),
-                },
-                evidence: ExtractedEvidence {
-                    file_path: source.path.to_string(),
-                    range,
-                    extractor: "typescript-http-client".to_string(),
-                    extractor_version: EXTRACTOR_VERSION.to_string(),
-                    facts,
-                },
-            });
-        }
-    }
+    let mut records: Vec<EndpointRecord> = calls
+        .get(source.path)
+        .into_iter()
+        .flatten()
+        .filter(|call| call.channel == js_calls::Channel::Http)
+        .map(|call| call_record(source, symbols, call, "typescript-http-client"))
+        .collect();
     records.extend(extract_generated_sdk_clients(source, symbols));
     records
+}
+
+/// The client end of a link: a TypeScript or JavaScript call, reported on the
+/// line where it starts.
+pub(crate) fn call_record(
+    source: &SourceFile<'_>,
+    symbols: &[SymbolLocation<'_>],
+    call: &js_calls::JsCall,
+    extractor: &str,
+) -> EndpointRecord {
+    let range = line_range(source.content, call.offset);
+    let line = range.start_line;
+    let symbol_id = symbols
+        .iter()
+        .filter(|symbol| {
+            symbol.file_path == source.path
+                && symbol.range.start_line <= line
+                && symbol.range.end_line >= line
+        })
+        .min_by_key(|symbol| symbol.range.byte_len())
+        .map(|symbol| symbol.symbol_id.to_string());
+    endpoint_record(
+        source.path,
+        "client",
+        symbol_id,
+        call.method.clone(),
+        call.target.clone(),
+        range,
+        extractor,
+        &[("callee", &call.callee)],
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn endpoint_record(
+    path: &str,
+    role: &str,
+    symbol_id: Option<String>,
+    method: Option<String>,
+    target: String,
+    range: SourceRange,
+    extractor: &str,
+    facts: &[(&str, &str)],
+) -> EndpointRecord {
+    let mut all: BTreeMap<String, String> = facts
+        .iter()
+        .map(|(name, value)| ((*name).to_string(), (*value).to_string()))
+        .collect();
+    all.insert("source".to_string(), extractor.to_string());
+    EndpointRecord {
+        endpoint: ExtractedEndpoint {
+            file_path: path.to_string(),
+            symbol_id,
+            role: role.to_string(),
+            method,
+            target,
+            range: range.clone(),
+        },
+        evidence: ExtractedEvidence {
+            file_path: path.to_string(),
+            range,
+            extractor: extractor.to_string(),
+            extractor_version: EXTRACTOR_VERSION.to_string(),
+            facts: all,
+        },
+    }
+}
+
+/// The line holding `offset`, without its trailing white space.
+pub(crate) fn line_range(content: &[u8], offset: usize) -> SourceRange {
+    let offset = offset.min(content.len());
+    let start = content[..offset]
+        .iter()
+        .rposition(|byte| *byte == b'\n')
+        .map_or(0, |index| index + 1);
+    let end = content[offset..]
+        .iter()
+        .position(|byte| *byte == b'\n')
+        .map_or(content.len(), |index| offset + index);
+    let trimmed = content[start..end].trim_ascii_end().len();
+    byte_range(content, start, start + trimmed)
 }
 
 fn extract_generated_sdk_clients(
@@ -760,18 +802,6 @@ pub(crate) fn object_string_property(object: &str, key: &str) -> Option<String> 
         }
     }
     None
-}
-
-fn extract_js_method(line: &str, start: usize) -> Option<String> {
-    let slice = line.get(start..)?;
-    let method_pos = slice.find("method")?;
-    let after = &slice[method_pos..];
-    let (value, _) = parse_first_string(after)?;
-    if value.is_empty() {
-        None
-    } else {
-        Some(value.to_ascii_uppercase())
-    }
 }
 
 pub(crate) fn parse_first_string(input: &str) -> Option<(String, usize)> {

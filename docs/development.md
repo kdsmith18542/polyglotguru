@@ -117,7 +117,10 @@ the same `main` commit. Nothing is rebuilt in the release workflow, and pushing
 a tag alone does not publish a release.
 
 1. Update the workspace version in `Cargo.toml` and add a matching
-   `CHANGELOG.md` section (for example `## [0.2.0]`).
+   `CHANGELOG.md` section (for example `## [0.2.0]`), leaving nothing under
+   `Unreleased`. Run `python3 scripts/generate_sbom.py`, with `GENERATED_ON` in
+   that script set to today. The release workflow refuses a release that still
+   has unreleased entries or whose dependency lists do not match `Cargo.lock`.
 2. Merge to `main` and wait for CI to pass. The release tag must be
    `v<Cargo.toml workspace.package.version>`.
 3. Rehearse the checks (validates branch, tag, version, CI run, all five

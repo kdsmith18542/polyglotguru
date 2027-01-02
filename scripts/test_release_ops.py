@@ -9,10 +9,13 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import zipfile
 from pathlib import Path
 
 import yaml
+
+import generate_sbom
 
 ROOT = Path(__file__).resolve().parents[1]
 DIGEST_RE = re.compile(r"^[^@\s]+:[^@\s]+@sha256:[0-9a-f]{64}$")
@@ -92,6 +95,8 @@ def test_ci_packages_and_verifies_all_release_targets():
             assert entry["ext"] == ".exe"
         else:
             assert entry.get("ext", "") == ""
+        if "linux" in entry["target"]:
+            assert re.match(r"ubuntu-\d", entry["os"]), "pin Linux builds: glibc sets the oldest supported system"
     package_text = json.dumps(package)
     assert "cargo build --release --locked --target" in package_text
     assert "scripts/package_release.py" in package_text
@@ -128,6 +133,40 @@ def test_release_workflow_uses_ci_built_artifacts():
     for target in EXPECTED_TARGETS:
         assert target in check_text and target in publish_text
     assert all(_pinned_action(step) for step in jobs["publish"]["steps"] if step.get("uses"))
+
+
+def _changelog_section(changelog, version="0.1.0"):
+    """Run the release workflow's own changelog step against `changelog`."""
+    text, _ = _workflow("release.yml")
+    body = re.search(r"changelog-section\.md <<'PY'\n(.*?)\n\s*PY\n", text, re.S).group(1)
+    with tempfile.TemporaryDirectory() as temp:
+        (Path(temp) / "CHANGELOG.md").write_text(changelog, encoding="utf-8")
+        return subprocess.run(
+            [sys.executable, "-c", textwrap.dedent(body), version], cwd=temp, capture_output=True, text=True
+        )
+
+
+def test_release_notes_come_from_a_complete_changelog_section():
+    released = "## [0.1.0] - 2027-01-01\n\n- First.\n\n## [0.0.1]\n\n- Old.\n"
+    for head in ("", "## [Unreleased]\n\n"):
+        result = _changelog_section(head + released)
+        assert result.returncode == 0, result.stderr
+        assert "- First." in result.stdout and "- Old." not in result.stdout
+    pending = _changelog_section("## [Unreleased]\n\n- Pending.\n\n" + released)
+    assert pending.returncode == 1 and "unreleased changes" in pending.stderr
+    assert _changelog_section(released, "0.2.0").returncode == 1
+
+
+def test_dependency_list_check_finds_drift():
+    lock = '[[package]]\nname = "a"\nversion = "1.0.0"\n'
+    sbom = json.dumps({"components": [{"name": "a", "version": "1.0.0"}]})
+    assert generate_sbom.drift(lock, sbom, "| a | 1.0.0 | MIT | x |\n") == []
+    assert generate_sbom.drift(lock, sbom, "| a | 0.9.0 | MIT | x |\n") == [
+        "THIRD_PARTY.md is missing a 1.0.0",
+        "THIRD_PARTY.md lists unused a 0.9.0",
+    ]
+    text, _ = _workflow("release.yml")
+    assert "scripts/generate_sbom.py --check" in text
 
 
 def test_workflows_pin_actions_to_full_shas_and_dependabot_exists():

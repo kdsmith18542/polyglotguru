@@ -10,9 +10,9 @@ its files, symbols and cross-language links into a graph, and runs security
 checks over the result. It works offline by default, and the analysis commands
 never execute the code they read.
 
-> **Pre-1.0.** There is no published release yet, so build from source.
-> Schemas and commands may still change. Findings are candidates for human
-> review, not confirmed defects, and no output replaces a professional audit.
+> **Pre-1.0.** Schemas and commands may still change. Findings are candidates
+> for human review, not confirmed defects, and no output replaces a
+> professional audit.
 
 ## What it does
 
@@ -34,6 +34,23 @@ never execute the code they read.
   **[local dashboard](docs/UI.md)** for browsing results.
 
 ## Install
+
+### Download a release
+
+Published versions are on the
+[releases page](https://github.com/kdsmith18542/polyglotguru/releases), with
+archives for Linux and macOS (x86-64 and ARM64) and Windows (x86-64). Unpack
+one, put `pcara` on your `PATH` and run `pcara doctor`. If none is listed yet,
+build from source.
+
+- Check the archive against its `.sha256` file, for example with
+  `sha256sum -c`. [RELEASE-SIGNING.md](docs/RELEASE-SIGNING.md) covers signatures.
+- Linux archives need glibc 2.39 and OpenSSL 3, as in Ubuntu 24.04. Build from
+  source on older systems.
+- The programs are not signed with an Apple or Microsoft certificate, so macOS
+  and Windows may warn before running them.
+
+### Build from source
 
 You need Git and Rust 1.90 or newer. [`rustup`](https://rustup.rs) installs the
 pinned toolchain automatically.

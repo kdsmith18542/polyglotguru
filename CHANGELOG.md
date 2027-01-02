@@ -5,6 +5,11 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- The Windows line in `SHA256SUMS` and in the archive's `.sha256` file no longer
+  ends with a carriage return, which could break scripts that read them.
+
 ## [0.1.1] - 2027-01-02
 
 More complete `pcara impact` results: more cross-language links and imports are

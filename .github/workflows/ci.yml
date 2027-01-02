@@ -316,10 +316,10 @@ jobs:
           checksum = pathlib.Path(str(archive) + ".sha256")
           assert archive.is_file(), f"missing {archive}"
           assert checksum.is_file(), f"missing {checksum}"
-          digest, name = checksum.read_text(encoding="utf-8").strip().split(None, 1)
-          assert name.lstrip("*") == archive.name, (name, archive.name)
           actual = hashlib.sha256(archive.read_bytes()).hexdigest()
-          assert actual == digest, f"checksum mismatch: {actual} != {digest}"
+          # Exact bytes, so a CRLF line ending written on Windows fails here.
+          expected = f"{actual}  {archive.name}\n".encode()
+          assert checksum.read_bytes() == expected, (checksum.read_bytes(), expected)
           root = f"pcara-{tag}-{target}"
           out = pathlib.Path(tempfile.mkdtemp(prefix="pcara-verify-"))
           if suffix == ".zip":

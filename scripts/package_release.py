@@ -120,7 +120,8 @@ def package_release(
         write_tar_gz(archive, root_name, files)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     checksum = output_dir / f"{archive.name}.sha256"
-    checksum.write_text(f"{digest}  {archive.name}\n", encoding="utf-8")
+    # As bytes, because text mode would end the line with CRLF on Windows.
+    checksum.write_bytes(f"{digest}  {archive.name}\n".encode())
     return archive, checksum
 
 

@@ -255,8 +255,8 @@ def test_package_release_tar_gz_layout_and_checksum():
         )
         root = "pcara-v9.9.9-x86_64-unknown-linux-gnu"
         assert archive.name == f"{root}.tar.gz"
-        assert checksum.read_text(encoding="utf-8") == (
-            f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n"
+        assert checksum.read_bytes() == (
+            f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n".encode()
         )
         with tarfile.open(archive, "r:gz") as bundle:
             names = bundle.getnames()
@@ -287,8 +287,8 @@ def test_package_release_windows_zip_layout_and_checksum():
         )
         root = "pcara-v9.9.9-x86_64-pc-windows-msvc"
         assert archive.name == f"{root}.zip"
-        assert checksum.read_text(encoding="utf-8") == (
-            f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n"
+        assert checksum.read_bytes() == (
+            f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n".encode()
         )
         with zipfile.ZipFile(archive) as bundle:
             names = set(bundle.namelist())

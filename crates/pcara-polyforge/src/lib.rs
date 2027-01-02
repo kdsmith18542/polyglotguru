@@ -4365,10 +4365,21 @@ impl ResolvedRemoteCache {
     }
 
     fn agent(&self) -> ureq::Agent {
-        ureq::AgentBuilder::new()
-            .timeout(self.timeout)
-            .redirects(0)
+        ureq::Agent::config_builder()
+            .timeout_global(Some(self.timeout))
+            .max_redirects(0)
+            // Requests go where the configuration says, not through a proxy
+            // named in the environment.
+            .proxy(None)
+            // ureq never picks the system TLS library and certificates by itself.
+            .tls_config(
+                ureq::tls::TlsConfig::builder()
+                    .provider(ureq::tls::TlsProvider::NativeTls)
+                    .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                    .build(),
+            )
             .build()
+            .new_agent()
     }
 
     fn get(
@@ -4385,11 +4396,15 @@ impl ResolvedRemoteCache {
                 let target = format!("{url}/v1/cache/tasks/{key}{suffix}");
                 match agent
                     .get(&target)
-                    .set("Authorization", &format!("Bearer {token}"))
+                    .header("Authorization", &format!("Bearer {token}"))
                     .call()
                 {
-                    Ok(response) => Ok(Some(read_limited(response.into_reader(), limit, context)?)),
-                    Err(ureq::Error::Status(404, _)) => Ok(None),
+                    Ok(response) => Ok(Some(read_limited(
+                        response.into_body().into_reader(),
+                        limit,
+                        context,
+                    )?)),
+                    Err(ureq::Error::StatusCode(404)) => Ok(None),
                     Err(error) => Err(remote_error(context, error)),
                 }
             }
@@ -4416,11 +4431,15 @@ impl ResolvedRemoteCache {
                 )?;
                 let mut request = agent.get(&target);
                 for (name, value) in &headers {
-                    request = request.set(name, value);
+                    request = request.header(name, value);
                 }
                 match request.call() {
-                    Ok(response) => Ok(Some(read_limited(response.into_reader(), limit, context)?)),
-                    Err(ureq::Error::Status(404, _)) => Ok(None),
+                    Ok(response) => Ok(Some(read_limited(
+                        response.into_body().into_reader(),
+                        limit,
+                        context,
+                    )?)),
+                    Err(ureq::Error::StatusCode(404)) => Ok(None),
                     Err(error) => Err(remote_error(context, error)),
                 }
             }
@@ -4442,9 +4461,9 @@ impl ResolvedRemoteCache {
                 let target = format!("{url}/v1/cache/tasks/{key}{suffix}");
                 match agent
                     .put(&target)
-                    .set("Authorization", &format!("Bearer {token}"))
-                    .set("Content-Type", content_type)
-                    .send_bytes(body)
+                    .header("Authorization", &format!("Bearer {token}"))
+                    .header("Content-Type", content_type)
+                    .send(body)
                 {
                     Ok(_) => Ok(()),
                     Err(error) => Err(remote_error(context, error)),
@@ -4471,11 +4490,11 @@ impl ResolvedRemoteCache {
                     session_token.as_deref(),
                     &payload_hash,
                 )?;
-                let mut request = agent.put(&target).set("Content-Type", content_type);
+                let mut request = agent.put(&target).header("Content-Type", content_type);
                 for (name, value) in &headers {
-                    request = request.set(name, value);
+                    request = request.header(name, value);
                 }
-                match request.send_bytes(body) {
+                match request.send(body) {
                     Ok(_) => Ok(()),
                     Err(error) => Err(remote_error(context, error)),
                 }
@@ -4613,12 +4632,10 @@ fn s3_signed_headers(
 
 fn remote_error(context: &str, error: ureq::Error) -> PolyForgeError {
     match error {
-        ureq::Error::Status(status, _) => {
+        ureq::Error::StatusCode(status) => {
             PolyForgeError::Remote(format!("{context}: HTTP {status}"))
         }
-        ureq::Error::Transport(transport) => {
-            PolyForgeError::Remote(format!("{context}: {transport}"))
-        }
+        other => PolyForgeError::Remote(format!("{context}: {other}")),
     }
 }
 

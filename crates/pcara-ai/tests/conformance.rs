@@ -1259,3 +1259,30 @@ fn recording_is_json_serializable_request_record_shape() {
     assert!(value.get("error").is_none());
     assert!(value.get("messages").is_none());
 }
+
+/// The first byte of a TLS handshake record.
+const TLS_HANDSHAKE: u8 = 0x16;
+
+#[test]
+fn https_providers_start_a_tls_handshake() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind server");
+    let address = listener.local_addr().expect("server address");
+    let server = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("client connects");
+        let mut first = [0u8; 1];
+        stream.read_exact(&mut first).expect("client speaks first");
+        first[0]
+    });
+    let provider = OpenAiProvider::new("test-key")
+        .with_base_url(format!("https://{address}/v1"))
+        .with_retries(0, 0);
+    let result = provider.complete(
+        &ModelRequest::new("model", user_message("hello")),
+        &RoutingDirectives::default(),
+    );
+    // The server hangs up without a certificate, so the request has to fail.
+    assert!(matches!(result, Err(ProviderError::Transport(_))));
+    // Lets the server finish if the client never connected.
+    let _ = std::net::TcpStream::connect(address);
+    assert_eq!(server.join().expect("server thread"), TLS_HANDSHAKE);
+}

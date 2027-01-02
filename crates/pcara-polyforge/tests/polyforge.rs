@@ -1824,3 +1824,42 @@ fn many_double_stars_do_not_hang() {
     assert!(!glob_matches(&format!("{}b", "**/a/".repeat(40)), &path));
     assert!(glob_matches(&format!("{}**", "**/a/".repeat(40)), &path));
 }
+
+/// The first byte of a TLS handshake record.
+const TLS_HANDSHAKE: u8 = 0x16;
+
+#[test]
+fn https_remote_cache_starts_a_tls_handshake() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind server");
+    let address = listener.local_addr().expect("server address");
+    let server = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("client connects");
+        let mut first = [0u8; 1];
+        stream.read_exact(&mut first).expect("client speaks first");
+        first[0]
+    });
+    let temp = tempfile::tempdir().expect("temp dir");
+    let token_env = format!("POLYFORGE_HTTPS_TEST_TOKEN_{}", std::process::id());
+    std::env::set_var(&token_env, "token");
+    write_file(
+        temp.path(),
+        "Forge.toml",
+        &format!(
+            "[workspace]\nname = \"tls\"\n[cache]\nenabled = true\n[cache.remote]\nurl = \"https://{address}/\"\ntoken_env = \"{token_env}\"\npull = true\ntimeout_seconds = 5\n[package]\nname = \"root\"\n[tasks.make]\nargv = [\"tool\"]\noutputs = [\"out.txt\"]\ncache = true\n"
+        ),
+    );
+    let workspace = load_workspace(temp.path()).expect("workspace");
+    let task = workspace
+        .tasks
+        .iter()
+        .find(|task| task.id == "//root:make")
+        .expect("make task");
+    let material = cache_key_material(&workspace, task, None).expect("material");
+    let pulled = pull_remote_cache_entry(&workspace, task, &material, None);
+    std::env::remove_var(&token_env);
+    // The server hangs up without a certificate, so the pull has to fail.
+    pulled.expect_err("no certificate, no cache entry");
+    // Lets the server finish if the client never connected.
+    let _ = TcpStream::connect(address);
+    assert_eq!(server.join().expect("server thread"), TLS_HANDSHAKE);
+}

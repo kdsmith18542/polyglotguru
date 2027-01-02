@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Map, Value};
+use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
 use crate::{
     redact_secrets, EmbeddingProvider, EmbeddingResponse, ModelCapabilities, ModelProvider,
@@ -57,10 +58,24 @@ fn configured_secret(value: Option<String>) -> Option<SecretString> {
 }
 
 fn build_agent() -> ureq::Agent {
-    ureq::AgentBuilder::new()
-        .timeout_connect(Duration::from_secs(10))
-        .timeout(Duration::from_secs(120))
+    ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(10)))
+        .timeout_global(Some(Duration::from_secs(120)))
+        .max_redirects(5)
+        // Requests go where the configuration says, not through a proxy named
+        // in the environment.
+        .proxy(None)
+        // The caller reports the body of an error response.
+        .http_status_as_error(false)
+        // ureq never picks the system TLS library and certificates by itself.
+        .tls_config(
+            TlsConfig::builder()
+                .provider(TlsProvider::NativeTls)
+                .root_certs(RootCerts::PlatformVerifier)
+                .build(),
+        )
         .build()
+        .new_agent()
 }
 
 fn truncate(text: &str, max_chars: usize) -> String {
@@ -82,46 +97,41 @@ fn post_json(
 ) -> Result<Value, ProviderError> {
     let mut attempt = 0u32;
     loop {
-        let mut request = agent.post(url).set("Content-Type", "application/json");
+        let mut request = agent.post(url).header("Content-Type", "application/json");
         for (name, value) in headers {
-            request = request.set(name, value);
+            request = request.header(*name, *value);
         }
-        match request.send_json(body.clone()) {
-            Ok(response) => {
-                let text = response.into_string().map_err(|error| {
-                    ProviderError::Transport(redact_secrets(&error.to_string()))
-                })?;
-                return serde_json::from_str::<Value>(&text).map_err(|error| {
-                    ProviderError::InvalidResponse(format!("response is not JSON: {error}"))
-                });
+        // Status and body, or the reason that no response arrived.
+        let outcome = request.send_json(body).map(|mut response| {
+            (
+                response.status().as_u16(),
+                response.body_mut().read_to_string(),
+            )
+        });
+        let retryable = match &outcome {
+            Ok((status, _)) => *status == 429 || *status >= 500,
+            Err(_) => true,
+        };
+        if retryable && attempt < max_retries {
+            let delay = retry_delay_ms.saturating_mul(1u64 << attempt.min(10));
+            attempt += 1;
+            if delay > 0 {
+                std::thread::sleep(Duration::from_millis(delay));
             }
-            Err(ureq::Error::Status(status, response)) => {
-                let text = response.into_string().unwrap_or_default();
-                if (status == 429 || status >= 500) && attempt < max_retries {
-                    let delay = retry_delay_ms.saturating_mul(1u64 << attempt.min(10));
-                    attempt += 1;
-                    if delay > 0 {
-                        std::thread::sleep(Duration::from_millis(delay));
-                    }
-                    continue;
-                }
-                return Err(ProviderError::HttpStatus {
-                    status,
-                    body: truncate(&text, 512),
-                });
-            }
-            Err(ureq::Error::Transport(error)) => {
-                if attempt < max_retries {
-                    let delay = retry_delay_ms.saturating_mul(1u64 << attempt.min(10));
-                    attempt += 1;
-                    if delay > 0 {
-                        std::thread::sleep(Duration::from_millis(delay));
-                    }
-                    continue;
-                }
-                return Err(ProviderError::Transport(redact_secrets(&error.to_string())));
-            }
+            continue;
         }
+        let transport =
+            |error: ureq::Error| ProviderError::Transport(redact_secrets(&error.to_string()));
+        let (status, text) = outcome.map_err(transport)?;
+        if status >= 400 {
+            return Err(ProviderError::HttpStatus {
+                status,
+                body: truncate(&text.unwrap_or_default(), 512),
+            });
+        }
+        return serde_json::from_str::<Value>(&text.map_err(transport)?).map_err(|error| {
+            ProviderError::InvalidResponse(format!("response is not JSON: {error}"))
+        });
     }
 }
 

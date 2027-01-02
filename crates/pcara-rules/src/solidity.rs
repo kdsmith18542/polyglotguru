@@ -162,8 +162,33 @@ fn length_of<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
     if text(property, source) != "length" {
         return None;
     }
-    let object = unwrap(node.child_by_field_name("object")?);
-    matches!(object.kind(), "identifier" | "member_expression").then(|| text(object, source))
+    let object = member_operand(node.child_by_field_name("object")?);
+    if !matches!(object.kind(), "identifier" | "member_expression") {
+        return None;
+    }
+    // `a || p.items` nests as `(a || p).items`: start at `p`, not at `a`.
+    let mut first = object;
+    while first.kind() == "member_expression" {
+        first = member_operand(first.child_by_field_name("object")?);
+    }
+    source.get(first.start_byte()..object.end_byte())
+}
+
+/// The value a `.member` really belongs to. The grammar reads `a || b.length`
+/// as `(a || b).length`, where Solidity means `b`.
+fn member_operand(node: Node<'_>) -> Node<'_> {
+    let mut node = unwrap(node);
+    loop {
+        let operand = match node.kind() {
+            "binary_expression" => node.child_by_field_name("right"),
+            "unary_expression" => node.child_by_field_name("argument"),
+            _ => None,
+        };
+        match operand {
+            Some(operand) => node = unwrap(operand),
+            None => return node,
+        }
+    }
 }
 
 /// `X.length == 64` where X is named like a signature.
@@ -1084,6 +1109,43 @@ mod tests {
             "contract C { function e(string[] memory signatures, bytes[] memory calldatas) public pure returns (bytes[] memory full) { full = new bytes[](calldatas.length); for (uint256 i = 0; i < full.length; ++i) { full[i] = calldatas[i]; signatures[i]; } } }",
         );
         assert!(local_bound.is_empty());
+    }
+
+    #[test]
+    fn a_length_comparison_counts_inside_a_longer_condition() {
+        let batch = |check: &str| {
+            run(&format!(
+                "contract C {{ function batch(address[] calldata a, uint256[] calldata b, uint256[] calldata c) external {{ {check} for (uint256 i = 0; i < a.length; ++i) {{ pay(a[i], b[i]); }} }} }}"
+            ))
+        };
+        for check in [
+            "if (a.length == 0 || a.length != b.length) revert Bad();",
+            "if (a.length == 0 || b.length != a.length) revert Bad();",
+            "if (a.length > 50 || a.length != b.length) revert Bad();",
+            "if ((a.length == 0) || (a.length != b.length)) revert Bad();",
+            "if (a.length != c.length || a.length != b.length) revert Bad();",
+            "if (a.length != b.length || a.length != c.length) revert Bad();",
+            "require(a.length > 0 && a.length == b.length);",
+            "require(!paused && a.length == b.length);",
+        ] {
+            assert!(batch(check).is_empty(), "{check}");
+        }
+        let member = run(
+            "contract C { function f(uint256[] calldata a, uint256[] calldata b) external { if (a.length == 0 || a.length != p.b.length) revert(); for (uint256 i = 0; i < a.length; ++i) { b[a[i]] = b[i]; } } }",
+        );
+        assert_eq!(member.len(), 1, "p.b is not the parameter b");
+        for check in [
+            "if (a.length == 0 || b.length == 0) revert Bad();",
+            "if (a.length == 0 || a.length != c.length) revert Bad();",
+            "if (b.length == 0 || a.length > 50) revert Bad();",
+            "require(a.length > 0 && b.length > 0);",
+        ] {
+            assert_eq!(
+                rules(&batch(check)),
+                vec![(ARRAYS, "parallel-arrays: a b".to_string())],
+                "{check}"
+            );
+        }
     }
 
     #[test]

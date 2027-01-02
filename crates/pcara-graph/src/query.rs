@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use pcara_semantic::{Graph, GraphEdge, GraphNode};
+use pcara_semantic::{EdgeKind, Graph, GraphEdge, GraphNode, NodeKind, Resolution};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,6 +31,16 @@ pub struct ImpactReport {
     pub max_depth: usize,
     pub seeds: Vec<String>,
     pub impacted: Vec<ImpactEntry>,
+    /// Known reasons why dependents may be missing from `impacted`. An empty
+    /// list does not prove that the report is complete.
+    #[serde(default)]
+    pub warnings: Vec<ImpactWarning>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImpactWarning {
+    pub code: String,
+    pub message: String,
 }
 
 /// Resolve a node selector: exact node id, exact path (file or symbol path),
@@ -309,12 +319,189 @@ pub fn impact(graph: &Graph, changed: &str, max_depth: usize) -> Result<ImpactRe
     impacted.sort_by(|a, b| {
         (a.distance, a.node.node_id.as_str()).cmp(&(b.distance, b.node.node_id.as_str()))
     });
+    let warnings = impact_warnings(graph, &seeds);
     Ok(ImpactReport {
         changed: changed.to_string(),
         max_depth,
+        warnings,
         seeds: seeds.into_iter().collect(),
         impacted,
     })
+}
+
+/// Source files by extension: the language's name, and whether PCARA parses
+/// it. Languages that are not parsed are only read for cross-language links.
+fn code_language(path: &str) -> Option<(&'static str, bool)> {
+    let extension = path.rsplit('/').next()?.rsplit_once('.')?.1;
+    Some(match extension.to_ascii_lowercase().as_str() {
+        "py" => ("Python", true),
+        "ts" | "tsx" => ("TypeScript", true),
+        "rs" => ("Rust", true),
+        "sol" => ("Solidity", true),
+        "js" | "jsx" | "mjs" | "cjs" => ("JavaScript", false),
+        "go" => ("Go", false),
+        "cs" => ("C#", false),
+        "c" | "h" => ("C", false),
+        "cc" | "cpp" | "cxx" | "hh" | "hpp" => ("C++", false),
+        "java" => ("Java", false),
+        "kt" => ("Kotlin", false),
+        "swift" => ("Swift", false),
+        "rb" => ("Ruby", false),
+        "php" => ("PHP", false),
+        _ => return None,
+    })
+}
+
+/// How many importing files an `unresolved-import` warning names.
+const NAMED_IMPORTERS: usize = 3;
+
+fn impact_warnings(graph: &Graph, seeds: &BTreeSet<String>) -> Vec<ImpactWarning> {
+    let nodes: BTreeMap<&str, &GraphNode> = graph
+        .nodes
+        .iter()
+        .map(|node| (node.node_id.as_str(), node))
+        .collect();
+    let changed: BTreeSet<&str> = seeds
+        .iter()
+        .filter_map(|seed| nodes.get(seed.as_str())?.path.as_deref())
+        .collect();
+    let changed_languages: BTreeMap<&str, bool> = changed
+        .iter()
+        .filter_map(|path| code_language(path))
+        .collect();
+    let mut warnings = Vec::new();
+    let mut warn = |code: &str, message: String| {
+        warnings.push(ImpactWarning {
+            code: code.to_string(),
+            message,
+        });
+    };
+
+    for (language, _) in changed_languages.iter().filter(|(_, parsed)| !**parsed) {
+        warn(
+            "language-not-parsed",
+            format!(
+                "PCARA does not parse {language}, so {language} files that use this one are not listed."
+            ),
+        );
+    }
+
+    let importers: BTreeSet<&str> = graph
+        .edges
+        .iter()
+        .filter(|edge| edge.kind == EdgeKind::Imports && edge.resolution == Resolution::Unresolved)
+        .filter_map(|edge| {
+            let importer = nodes.get(edge.source.as_str())?.path.as_deref()?;
+            let target = nodes.get(edge.target.as_str())?;
+            (!changed.contains(importer)
+                && changed
+                    .iter()
+                    .any(|path| may_name(&target.label, importer, path)))
+            .then_some(importer)
+        })
+        .collect();
+    if !importers.is_empty() {
+        let mut named: Vec<&str> = importers.iter().copied().take(NAMED_IMPORTERS).collect();
+        let more = format!("{} more", importers.len().saturating_sub(NAMED_IMPORTERS));
+        if importers.len() > NAMED_IMPORTERS {
+            named.push(&more);
+        }
+        warn(
+            "unresolved-import",
+            format!(
+                "Imports with a matching name could not be resolved and may point here, in: {}.",
+                named.join(", ")
+            ),
+        );
+    }
+
+    // Once a language has one working link, a file without any is ordinary. With
+    // none at all, PCARA probably does not read how the languages are connected.
+    let linked: BTreeSet<&str> = graph
+        .edges
+        .iter()
+        .filter(|edge| edge.kind == EdgeKind::BridgesTo)
+        .filter_map(|edge| {
+            let path = |id: &str| nodes.get(id)?.path.as_deref();
+            Some((path(&edge.source)?, path(&edge.target)?))
+        })
+        .flat_map(|(source, target)| {
+            let language = |path| code_language(path).map(|(language, _)| language);
+            let (from, to) = (language(source), language(target));
+            let is_schema = |path: &str| path.ends_with(".proto");
+            let crosses = (from.is_some() && to.is_some() && from != to)
+                || is_schema(source)
+                || is_schema(target);
+            [from, to].into_iter().flatten().filter(move |_| crosses)
+        })
+        .collect();
+    let present: BTreeSet<&str> = graph
+        .nodes
+        .iter()
+        .filter(|node| node.kind == NodeKind::File)
+        .filter_map(|node| code_language(node.path.as_deref()?))
+        .map(|(language, _)| language)
+        .collect();
+    for language in changed_languages.keys() {
+        let others: Vec<&str> = present
+            .iter()
+            .copied()
+            .filter(|other| other != language)
+            .collect();
+        if !linked.contains(language) && !others.is_empty() {
+            warn(
+                "no-cross-language-links",
+                format!(
+                    "No links between {language} and the repository's other languages ({}) were found in any file. If they call each other, PCARA does not read how, and those callers are missing.",
+                    others.join(", ")
+                ),
+            );
+        }
+    }
+    warnings
+}
+
+/// Whether an unresolved import could mean the file at `path`, judged by name.
+/// A single bare name, such as `react`, is taken to be an external package.
+fn may_name(import: &str, importer: &str, path: &str) -> bool {
+    let Some((language, _)) = code_language(path) else {
+        return false;
+    };
+    let family = |language| match language {
+        "JavaScript" => "TypeScript",
+        other => other,
+    };
+    if code_language(importer).map(|(other, _)| family(other)) != Some(family(language)) {
+        return false;
+    }
+    let (directory, name) = path.rsplit_once('/').unwrap_or(("", path));
+    let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
+    // `index.ts`, `__init__.py` and `mod.rs` are imported by directory.
+    let stem = match stem {
+        "index" | "__init__" | "mod" => directory.rsplit('/').next().unwrap_or(directory),
+        other => other,
+    };
+    if stem.is_empty() {
+        return false;
+    }
+    match family(language) {
+        "Rust" => {
+            ["crate::", "self::", "super::"]
+                .iter()
+                .any(|prefix| import.starts_with(prefix))
+                && import.split("::").any(|segment| segment == stem)
+        }
+        "Python" => import
+            .rsplit_once('.')
+            .is_some_and(|(_, last)| last == stem),
+        _ => import.rsplit_once('/').is_some_and(|(_, last)| {
+            last == stem
+                || last
+                    .strip_prefix(stem)
+                    .and_then(|rest| rest.strip_prefix('.'))
+                    .is_some_and(|extension| code_language(&format!("x.{extension}")).is_some())
+        }),
+    }
 }
 
 /// Minimal read-only query language:
@@ -490,8 +677,8 @@ mod tests {
         SCHEMA_VERSION,
     };
 
-    fn graph() -> Graph {
-        let node = |id: &str, kind: NodeKind, label: &str, path: Option<&str>| GraphNode {
+    fn node(id: &str, kind: NodeKind, label: &str, path: Option<&str>) -> GraphNode {
+        GraphNode {
             node_id: id.to_string(),
             kind,
             label: label.to_string(),
@@ -499,8 +686,11 @@ mod tests {
             language: Some("python".to_string()),
             symbol_kind: None,
             external: false,
-        };
-        let edge = |id: &str, source: &str, target: &str, kind: EdgeKind| GraphEdge {
+        }
+    }
+
+    fn edge(id: &str, source: &str, target: &str, kind: EdgeKind) -> GraphEdge {
+        GraphEdge {
             edge_id: id.to_string(),
             source: source.to_string(),
             target: target.to_string(),
@@ -508,7 +698,10 @@ mod tests {
             confidence: Confidence::High,
             resolution: Resolution::Resolved,
             evidence: vec![Evidence::derived()],
-        };
+        }
+    }
+
+    fn graph() -> Graph {
         Graph {
             schema_version: SCHEMA_VERSION.to_string(),
             snapshot_id:
@@ -575,6 +768,80 @@ mod tests {
             .iter()
             .any(|entry| entry.node.node_id == "c" && entry.distance == 1));
         assert!(impact(&graph, "missing", 1).is_err());
+    }
+
+    fn warning_codes(graph: &Graph, changed: &str) -> Vec<String> {
+        let report = impact(graph, changed, 1).expect("impact");
+        report
+            .warnings
+            .into_iter()
+            .map(|warning| warning.code)
+            .collect()
+    }
+
+    #[test]
+    fn impact_warns_about_gaps_it_can_see() {
+        let file = |path: &str| node(path, NodeKind::File, path, Some(path));
+        let module = |label: &str| node(label, NodeKind::Module, label, None);
+        let unresolved = |source: &str, target: &str| GraphEdge {
+            resolution: Resolution::Unresolved,
+            ..edge(
+                &format!("{source}>{target}"),
+                source,
+                target,
+                EdgeKind::Imports,
+            )
+        };
+        let mut graph = graph();
+        graph.nodes = vec![
+            file("web/api.ts"),
+            file("web/page.tsx"),
+            file("web/react.ts"),
+            module("@app/api"),
+            module("react"),
+        ];
+        graph.edges = vec![
+            unresolved("web/page.tsx", "@app/api"),
+            unresolved("web/page.tsx", "react"),
+        ];
+        assert_eq!(warning_codes(&graph, "web/api.ts"), ["unresolved-import"]);
+        // A bare name is an external package, and one language needs no links.
+        assert!(warning_codes(&graph, "web/react.ts").is_empty());
+
+        graph.nodes.push(file("server/main.go"));
+        assert_eq!(
+            warning_codes(&graph, "server/main.go"),
+            ["language-not-parsed", "no-cross-language-links"]
+        );
+        assert_eq!(
+            warning_codes(&graph, "web/react.ts"),
+            ["no-cross-language-links"]
+        );
+        graph.edges.push(edge(
+            "bridge",
+            "web/react.ts",
+            "server/main.go",
+            EdgeKind::BridgesTo,
+        ));
+        // One working link shows that the languages' connection is understood.
+        assert!(warning_codes(&graph, "web/react.ts").is_empty());
+        assert!(warning_codes(&graph, "web/page.tsx").is_empty());
+        assert_eq!(
+            warning_codes(&graph, "server/main.go"),
+            ["language-not-parsed"]
+        );
+    }
+
+    #[test]
+    fn unresolved_imports_match_by_module_name() {
+        assert!(may_name("./store.js", "a.ts", "src/store.ts"));
+        assert!(may_name("@/ui", "a.tsx", "src/ui/index.ts"));
+        assert!(may_name("pkg.auth", "a.py", "x/pkg/auth.py"));
+        assert!(may_name("crate::ledger::Account", "a.rs", "src/ledger.rs"));
+        assert!(!may_name("serde::ledger", "a.rs", "src/ledger.rs"));
+        assert!(!may_name("./store.css", "a.ts", "src/store.ts"));
+        assert!(!may_name("pkg.auth", "a.py", "src/auth.ts"));
+        assert!(!may_name("redis", "a.py", "src/redis.py"));
     }
 
     #[test]

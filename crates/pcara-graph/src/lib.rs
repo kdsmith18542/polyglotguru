@@ -153,7 +153,11 @@ pub fn build(snapshot: &Snapshot) -> Graph {
     for dependency in &snapshot.imports {
         let (target, resolution, confidence) = match &dependency.target_file_id {
             Some(file_id) if nodes.contains_key(file_id) => {
-                (file_id.clone(), dependency.resolution, Confidence::High)
+                let confidence = match dependency.resolution {
+                    Resolution::Resolved => Confidence::High,
+                    Resolution::Heuristic | Resolution::Unresolved => Confidence::Low,
+                };
+                (file_id.clone(), dependency.resolution, confidence)
             }
             _ => {
                 let language = snapshot

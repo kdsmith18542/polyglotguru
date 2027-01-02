@@ -1104,6 +1104,22 @@ fn query_and_impact_commands_are_deterministic_and_read_only() {
     assert!(impacted
         .iter()
         .any(|entry| { entry["node"]["path"] == "pkg/a.py" && entry["distance"] == 2 }));
+    assert_eq!(report["warnings"], serde_json::json!([]));
+    fs::write(repo.join("main.go"), "package main\n").expect("go");
+    let gap = pcara()
+        .arg("impact")
+        .arg(&repo)
+        .arg("--changed")
+        .arg("main.go")
+        .output()
+        .expect("impact with gaps");
+    assert_eq!(gap.status.code(), Some(0));
+    let warnings = String::from_utf8_lossy(&gap.stderr);
+    assert!(
+        warnings.contains("warning: PCARA does not parse Go"),
+        "{warnings}"
+    );
+    assert!(warnings.contains("other languages (Python)"), "{warnings}");
     let missing = pcara()
         .arg("impact")
         .arg(&out)

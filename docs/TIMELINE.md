@@ -34,6 +34,31 @@ It prints a table and writes two files to `pcara-timeline`, or to `--output`:
 The first commit is the starting point, so it has no changes. If a file could
 not be checked, its findings stay open and are listed as `unverified`.
 
+## Plan progress
+
+If the project keeps a Markdown checklist, the timeline also shows how many
+items were done and still to do at each commit. This works for any language.
+
+Without `--plan`, it uses the first of `PLAN.md`, `TODO.md`, `ROADMAP.md` and
+`TASKS.md` in the repository root that has checklist items in the newest commit.
+
+```sh
+pcara timeline . --plan docs/plan.md --plan docs/next.md --allow-partial
+```
+
+| Written as | Counts as |
+|---|---|
+| `- [x]` | Done |
+| `- [ ]`, `- [~]`, `- [/]` | To do |
+| Anything else, or inside a code block | Ignored |
+
+`*`, `+` and numbered lists work too.
+
+For each commit, `timeline.json` lists the items that were `completed`,
+`reopened`, `reworded`, `added` or `dropped` (removed without being ticked), and
+`added_done` counts new items that were already ticked. That separates finished
+work from a rewritten plan: both make the to-do count fall.
+
 ## Options
 
 - `--rev` takes a branch, a commit or a range. Only the first-parent line is
@@ -43,6 +68,7 @@ not be checked, its findings stay open and are listed as `unverified`.
 - `--min-severity` is `low` by default, which leaves out most inventory
   findings.
 - `--exclude` leaves out a file or directory and can be repeated.
+- `--plan` names a checklist to follow and can be repeated.
 
 Commits are read from Git's object database into a private temporary directory.
 Nothing is checked out, no hook or filter runs, and your working tree is not
@@ -56,4 +82,10 @@ touched.
   says nothing; the table ends with how many files the bug rules covered.
 - Every commit is checked with the rules in the installed version, so results
   from different `pcara` versions are not comparable.
-- It reports history only. It does not estimate remaining work.
+- Plan items are matched by their text or, when that changed, by at least their
+  first four words (20 characters or more). An item rewritten from the start
+  counts as dropped and added, and one ticked and deleted in the same commit
+  counts as dropped.
+- A ticked item is the author's claim; PCARA does not check the work.
+- It reports history only. Plans grow and get rewritten, so it does not estimate
+  the time or the number of iterations left.

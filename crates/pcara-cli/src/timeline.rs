@@ -19,11 +19,15 @@ use pcara_rules::{CheckReport, Severity};
 use pcara_store::Workspace;
 use serde::Serialize;
 
+use plan::{Items, PlanStep, PlanTracker};
+
 use super::{
     canonicalize_output, read_source, CliError, CLI_STACK_SIZE_BYTES, EXIT_OK, EXIT_PARTIAL,
 };
 
-const TIMELINE_VERSION: &str = "0.1.0";
+mod plan;
+
+const TIMELINE_VERSION: &str = "0.2.0";
 /// Enough to help without taking over the machine.
 const MAX_WORKERS: usize = 4;
 const SEVERITIES: [&str; 5] = ["critical", "high", "medium", "low", "info"];
@@ -33,6 +37,12 @@ const LIMITS: &[&str] = &[
     "Zero open findings does not mean the code is secure. Check `bug_rule_files` against `source_files`.",
     "All commits are checked with the rules in this pcara version, not the rules that existed at the time.",
     "A moved finding is matched only when its old file is gone, its new file is new and the triggering text is unchanged.",
+];
+
+const PLAN_LIMITS: &[&str] = &[
+    "Plan items are matched by their text, or by their opening words when reworded. An item rewritten from the start counts as removed and added.",
+    "A ticked item is the author's claim. PCARA does not check that the work was done.",
+    "Plans grow and get rewritten, so the items left do not say how much time is left.",
 ];
 
 #[derive(Debug, clap::Args)]
@@ -51,6 +61,11 @@ pub(crate) struct TimelineArgs {
     /// Leave out a file or directory, relative to the root. Repeatable.
     #[arg(long, value_name = "PATH")]
     exclude: Vec<String>,
+    /// Markdown checklist to follow, relative to the root. Repeatable. Without
+    /// it, the first of PLAN.md, TODO.md, ROADMAP.md and TASKS.md in the root
+    /// that has `- [ ]` items is used.
+    #[arg(long, value_name = "PATH")]
+    plan: Vec<String>,
     /// Directory to write timeline.json and timeline.html into.
     #[arg(long, value_name = "DIR", default_value = "pcara-timeline")]
     output: PathBuf,
@@ -114,6 +129,8 @@ struct Iteration {
     unchecked_files: Vec<String>,
     partial_files: usize,
     changes: Changes,
+    /// Checklist progress; `null` when this commit has no plan file.
+    plan: Option<PlanStep>,
 }
 
 #[derive(Debug, Serialize)]
@@ -125,8 +142,9 @@ struct Timeline {
     rev: String,
     min_severity: String,
     excluded: Vec<String>,
+    plan_files: Vec<String>,
     iterations: Vec<Iteration>,
-    limits: &'static [&'static str],
+    limits: Vec<&'static str>,
 }
 
 /// Follows findings from one commit to the next.
@@ -528,17 +546,57 @@ struct Checked {
     source_files: u64,
     bug_rule_files: u64,
     partial_files: usize,
+    plan: Option<Items>,
+}
+
+/// What to check in each commit.
+struct Scope<'a> {
+    excluded: &'a [String],
+    plan_files: &'a [String],
+    min_severity: Severity,
+    max_file_size: u64,
+}
+
+/// The checklist items of a commit, or `None` without a readable plan file.
+fn read_plan(
+    files: &BTreeMap<String, Blob>,
+    plan_files: &[String],
+    blobs: &mut BlobReader,
+    max_file_size: u64,
+) -> Result<Option<Items>, CliError> {
+    let mut plan: Option<Items> = None;
+    for path in plan_files {
+        let Some(blob) = files.get(path).filter(|blob| blob.size <= max_file_size) else {
+            continue;
+        };
+        if let Some(bytes) = blobs.read(&blob.oid)? {
+            plan.get_or_insert_default()
+                .read(&String::from_utf8_lossy(&bytes));
+        }
+    }
+    Ok(plan)
+}
+
+/// A checklist in the root of the newest commit, if it has one.
+fn find_plan(root: &Path, commit: &str, max_file_size: u64) -> Result<Vec<String>, CliError> {
+    let files = tree(root, commit)?;
+    let mut blobs = BlobReader::new(root)?;
+    for name in plan::DEFAULT_FILES {
+        for path in files.keys().filter(|path| path.eq_ignore_ascii_case(name)) {
+            let found = [path.clone()];
+            if read_plan(&files, &found, &mut blobs, max_file_size)?
+                .is_some_and(|items| !items.is_empty())
+            {
+                return Ok(found.into());
+            }
+        }
+    }
+    Ok(Vec::new())
 }
 
 /// Check every commit, split over a few threads. Each result depends only on
 /// its own commit, so the split does not change the outcome.
-fn check_all(
-    root: &Path,
-    commits: &[Commit],
-    excluded: &[String],
-    min_severity: Severity,
-    max_file_size: u64,
-) -> Result<Vec<Checked>, CliError> {
+fn check_all(root: &Path, commits: &[Commit], scope: &Scope<'_>) -> Result<Vec<Checked>, CliError> {
     let workers = std::thread::available_parallelism()
         .map_or(1, |count| count.get())
         .min(MAX_WORKERS);
@@ -551,16 +609,14 @@ fn check_all(
             commits.len()
         );
     };
-    std::thread::scope(|scope| {
+    std::thread::scope(|threads| {
         // Neighbouring commits share most files, so each worker takes a run.
         let handles: Vec<_> = commits
             .chunks(commits.len().div_ceil(workers))
             .map(|chunk| {
                 std::thread::Builder::new()
                     .stack_size(CLI_STACK_SIZE_BYTES)
-                    .spawn_scoped(scope, || {
-                        check_run(root, chunk, excluded, min_severity, max_file_size, &report)
-                    })
+                    .spawn_scoped(threads, || check_run(root, chunk, scope, &report))
             })
             .collect::<Result<_, _>>()?;
         let mut checked = Vec::with_capacity(commits.len());
@@ -578,9 +634,7 @@ fn check_all(
 fn check_run(
     root: &Path,
     commits: &[Commit],
-    excluded: &[String],
-    min_severity: Severity,
-    max_file_size: u64,
+    scope: &Scope<'_>,
     done: &dyn Fn(&Commit),
 ) -> Result<Vec<Checked>, CliError> {
     let scratch = ScratchDir::new()?;
@@ -588,7 +642,7 @@ fn check_run(
     std::fs::create_dir(&scan_root)?;
     let mut cache = Workspace::at_repo(&scratch.0.join("cache"))?;
     let config = ScanConfig {
-        max_file_size_bytes: max_file_size,
+        max_file_size_bytes: scope.max_file_size,
         ..ScanConfig::default()
     };
     let mut blobs = BlobReader::new(root)?;
@@ -599,8 +653,9 @@ fn check_run(
     let mut all = Vec::with_capacity(commits.len());
     for commit in commits {
         let mut files = tree(root, &commit.sha)?;
-        files.retain(|path, _| !is_excluded(path, excluded));
-        let mut unchecked = checkout.update(&files, &mut blobs, max_file_size)?;
+        let plan = read_plan(&files, scope.plan_files, &mut blobs, scope.max_file_size)?;
+        files.retain(|path, _| !is_excluded(path, scope.excluded));
+        let mut unchecked = checkout.update(&files, &mut blobs, scope.max_file_size)?;
         let result = scan_with_cache(&scan_root, &config, Some(&mut cache))?;
         let report = pcara_rules::check(&result.snapshot, &|file| {
             read_source(&scan_root, &file.path)
@@ -620,7 +675,7 @@ fn check_run(
         let languages = bug_rule_languages(&report);
         let counts = &report.coverage.files_checked;
         all.push(Checked {
-            findings: tracked_findings(&report, min_severity),
+            findings: tracked_findings(&report, scope.min_severity),
             paths: files.into_keys().collect(),
             unchecked,
             source_files: counts.values().sum(),
@@ -630,6 +685,7 @@ fn check_run(
                 .map(|(_, count)| count)
                 .sum(),
             partial_files: result.partial_reasons.len(),
+            plan,
         });
         done(commit);
     }
@@ -670,18 +726,30 @@ pub(crate) fn run(args: TimelineArgs) -> Result<i32, CliError> {
     if commits.is_empty() {
         return Err(CliError::Usage(format!("no commits in `{}`", args.rev)));
     }
-    let excluded: Vec<String> = args
-        .exclude
-        .iter()
-        .map(|path| {
-            path.trim_start_matches("./")
-                .trim_end_matches('/')
-                .to_string()
-        })
-        .filter(|path| !path.is_empty())
-        .collect();
+    let excluded = repository_paths(&args.exclude);
+    let mut plan_files = repository_paths(&args.plan);
+    if let Some(newest) = commits.last().filter(|_| args.plan.is_empty()) {
+        plan_files = find_plan(&root, &newest.sha, args.max_file_size)?;
+    }
 
-    let checked = check_all(&root, &commits, &excluded, min_severity, args.max_file_size)?;
+    let scope = Scope {
+        excluded: &excluded,
+        plan_files: &plan_files,
+        min_severity,
+        max_file_size: args.max_file_size,
+    };
+    let checked = check_all(&root, &commits, &scope)?;
+    if !args.plan.is_empty()
+        && checked
+            .iter()
+            .all(|commit| commit.plan.as_ref().is_none_or(Items::is_empty))
+    {
+        return Err(CliError::Usage(format!(
+            "no `- [ ]` items in {} in these commits; --plan is relative to the repository root",
+            args.plan.join(", ")
+        )));
+    }
+    let mut plan_tracker = PlanTracker::default();
     let mut tracker = Tracker::default();
     let mut iterations = Vec::new();
     for (index, (commit, checked)) in commits.into_iter().zip(checked).enumerate() {
@@ -702,6 +770,7 @@ pub(crate) fn run(args: TimelineArgs) -> Result<i32, CliError> {
             unchecked_files: checked.unchecked.into_iter().collect(),
             partial_files: checked.partial_files,
             changes,
+            plan: plan_tracker.step(checked.plan),
         });
     }
 
@@ -716,8 +785,13 @@ pub(crate) fn run(args: TimelineArgs) -> Result<i32, CliError> {
         rev: args.rev,
         min_severity: args.min_severity,
         excluded,
+        limits: LIMITS
+            .iter()
+            .chain(PLAN_LIMITS.iter().filter(|_| !plan_files.is_empty()))
+            .copied()
+            .collect(),
+        plan_files,
         iterations,
-        limits: LIMITS,
     };
     let mut json = serde_json::to_string_pretty(&timeline)?;
     json.push('\n');
@@ -745,6 +819,18 @@ pub(crate) fn run(args: TimelineArgs) -> Result<i32, CliError> {
     Ok(EXIT_OK)
 }
 
+/// Paths as Git writes them, from paths as a person types them.
+fn repository_paths(paths: &[String]) -> Vec<String> {
+    let mut clean: Vec<String> = Vec::new();
+    for path in paths {
+        let path = path.trim_start_matches("./").trim_end_matches('/');
+        if !path.is_empty() && !clean.iter().any(|known| known == path) {
+            clean.push(path.to_string());
+        }
+    }
+    clean
+}
+
 fn short(sha: &str) -> &str {
     sha.get(..8).unwrap_or(sha)
 }
@@ -767,17 +853,55 @@ fn coverage_note(timeline: &Timeline) -> String {
         .unwrap_or_default()
 }
 
+/// The plan from its first to its last commit, with the reasons it changed.
+fn plan_note(timeline: &Timeline) -> Option<String> {
+    let steps: Vec<&PlanStep> = timeline
+        .iterations
+        .iter()
+        .filter_map(|iteration| iteration.plan.as_ref())
+        .collect();
+    let (first, last) = (steps.first()?, steps.last()?);
+    let total = |count: fn(&PlanStep) -> usize| steps.iter().map(|step| count(step)).sum::<usize>();
+    Some(format!(
+        "Plan ({}): {} done and {} to do at the start, {} done and {} to do now. Along the way {} ticked off, {} added ({} of them already done), {} removed unticked, {} reopened.",
+        timeline.plan_files.join(", "),
+        first.done,
+        first.todo,
+        last.done,
+        last.todo,
+        total(|step| step.changes.completed.len()),
+        total(|step| step.changes.added.len()),
+        total(|step| step.changes.added_done),
+        total(|step| step.changes.dropped.len()),
+        total(|step| step.changes.reopened.len()),
+    ))
+}
+
 fn render_text(timeline: &Timeline) -> String {
+    let plan = plan_note(timeline);
+    let plan_columns = |done: &str, todo: &str| {
+        plan.as_ref()
+            .map(|_| format!(" {done:>5} {todo:>5}"))
+            .unwrap_or_default()
+    };
     let mut out = format!(
-        "{:<9} {:<10} {:>5} {:>6} {:>8} {:>8} {:>6} {:>5}  SUBJECT\n",
-        "COMMIT", "DATE", "OPEN", "ADDED", "CLEARED", "DELETED", "MOVED", "BACK"
+        "{:<9} {:<10} {:>5} {:>6} {:>8} {:>8} {:>6} {:>5}{}  SUBJECT\n",
+        "COMMIT",
+        "DATE",
+        "OPEN",
+        "ADDED",
+        "CLEARED",
+        "DELETED",
+        "MOVED",
+        "BACK",
+        plan_columns("DONE", "TODO")
     );
     for iteration in &timeline.iterations {
         let changes = &iteration.changes;
         let subject: String = iteration.subject.chars().take(60).collect();
         let _ = writeln!(
             out,
-            "{:<9} {:<10} {:>5} {:>6} {:>8} {:>8} {:>6} {:>5}  {}",
+            "{:<9} {:<10} {:>5} {:>6} {:>8} {:>8} {:>6} {:>5}{}  {}",
             short(&iteration.commit),
             iteration.committed_at.get(..10).unwrap_or_default(),
             iteration.open,
@@ -786,18 +910,25 @@ fn render_text(timeline: &Timeline) -> String {
             changes.removed_with_file.len(),
             changes.moved.len(),
             changes.reintroduced.len(),
+            match &iteration.plan {
+                Some(step) => plan_columns(&step.done.to_string(), &step.todo.to_string()),
+                None => plan_columns("-", "-"),
+            },
             subject
         );
     }
     let _ = writeln!(out, "\n{}", coverage_note(timeline));
+    if let Some(plan) = plan {
+        let _ = writeln!(out, "{plan}");
+    }
     out
 }
 
 const STYLE: &str = r#"
 :root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--muted:#666;--grid:#e7e7e7;--axis:#c2c2c2;
---critical:#0e3d7e;--high:#1b64be;--medium:#338ced;--low:#84b9f3;--info:#c2c2c2;--added:#ec4647;--gone:#257de0}
+--critical:#0e3d7e;--high:#1b64be;--medium:#338ced;--low:#84b9f3;--info:#c2c2c2;--added:#ec4647;--gone:#257de0;--done:#257de0;--todo:#a3a3a3}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--muted:#9c9c9c;--grid:#303030;--axis:#474747;
---critical:#cce3fd;--high:#84b9f3;--medium:#338ced;--low:#1757ac;--info:#474747;--added:#eb6263;--gone:#338ced}}
+--critical:#cce3fd;--high:#84b9f3;--medium:#338ced;--low:#1757ac;--info:#474747;--added:#eb6263;--gone:#338ced;--done:#338ced;--todo:#6b6b6b}}
 body{margin:0;padding:24px;background:var(--page);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1000px;margin:auto}h1{font-size:22px;margin:0}h2{font-size:16px;margin:0}p{margin:4px 0;color:var(--muted)}
 section{background:var(--surface);border-radius:8px;padding:16px;margin:16px 0}.scroll{overflow-x:auto}
@@ -859,7 +990,23 @@ fn bar(out: &mut String, x: f64, top: f64, width: f64, height: f64, fill: &str, 
     let _ = write!(out, r#"<path d="{path}" fill="var(--{fill})"/>"#);
 }
 
-fn chart(timeline: &Timeline, label: &str, above: usize, below: usize, stacked: bool) -> String {
+/// One commit's column: stacked parts above the baseline, one part below it,
+/// and the text shown on hover. Parts are (colour, value).
+struct Column {
+    up: Vec<(&'static str, usize)>,
+    down: (&'static str, usize),
+    tooltip: String,
+}
+
+fn chart(timeline: &Timeline, label: &str, column: impl Fn(&Iteration) -> Column) -> String {
+    let columns: Vec<Column> = timeline.iterations.iter().map(column).collect();
+    let height = |column: &Column| column.up.iter().map(|(_, value)| value).sum::<usize>();
+    let above = columns.iter().map(height).max().unwrap_or(0);
+    let below = columns
+        .iter()
+        .map(|column| column.down.1)
+        .max()
+        .unwrap_or(0);
     let count = timeline.iterations.len();
     let slot = slot_width(count);
     let width = LEFT + slot * count as f64 + 16.0;
@@ -892,50 +1039,32 @@ fn chart(timeline: &Timeline, label: &str, above: usize, below: usize, stacked: 
         );
     }
     let label_every = (72.0 / slot).ceil() as usize;
-    for (index, iteration) in timeline.iterations.iter().enumerate() {
+    for (index, (iteration, column)) in timeline.iterations.iter().zip(&columns).enumerate() {
         let left = LEFT + slot * index as f64;
         let thickness = (slot * 0.6).min(24.0);
         let x = left + (slot - thickness) / 2.0;
-        if stacked {
-            let parts: Vec<(&str, usize)> = SEVERITIES
-                .iter()
-                .rev()
-                .filter_map(|name| iteration.open_by_severity.get(name).map(|n| (*name, *n)))
-                .collect();
-            let mut base = zero;
-            for (position, (name, value)) in parts.iter().enumerate() {
-                let height = *value as f64 * unit;
-                let last = position + 1 == parts.len();
-                // A 2px gap separates segments that are tall enough for one.
-                let gap = if !last && height > 4.0 { 2.0 } else { 0.0 };
-                base -= height;
-                bar(
-                    &mut out,
-                    x,
-                    base + gap,
-                    thickness,
-                    height - gap,
-                    name,
-                    last.then_some(true),
-                );
-            }
-        } else {
-            let added = iteration.changes.added.len() as f64 * unit;
-            let gone = gone(iteration) as f64 * unit;
-            if added > 0.0 {
-                bar(
-                    &mut out,
-                    x,
-                    zero - added,
-                    thickness,
-                    added,
-                    "added",
-                    Some(true),
-                );
-            }
-            if gone > 0.0 {
-                bar(&mut out, x, zero, thickness, gone, "gone", Some(false));
-            }
+        let parts: Vec<_> = column.up.iter().filter(|(_, value)| *value > 0).collect();
+        let mut base = zero;
+        for (position, (name, value)) in parts.iter().enumerate() {
+            let height = *value as f64 * unit;
+            let last = position + 1 == parts.len();
+            // A 2px gap separates segments that are tall enough for one.
+            let gap = if !last && height > 4.0 { 2.0 } else { 0.0 };
+            base -= height;
+            bar(
+                &mut out,
+                x,
+                base + gap,
+                thickness,
+                height - gap,
+                name,
+                last.then_some(true),
+            );
+        }
+        let (name, value) = column.down;
+        if value > 0 {
+            let height = value as f64 * unit;
+            bar(&mut out, x, zero, thickness, height, name, Some(false));
         }
         if index % label_every == 0 {
             let _ = write!(
@@ -949,7 +1078,7 @@ fn chart(timeline: &Timeline, label: &str, above: usize, below: usize, stacked: 
         let _ = write!(
             out,
             r#"<rect class="hit" tabindex="0" role="img" x="{left:.1}" y="{PLOT_TOP}" width="{slot:.1}" height="{PLOT_HEIGHT}" aria-label="{}"/>"#,
-            escape(&tooltip(iteration))
+            escape(&column.tooltip)
         );
     }
     out.push_str("</svg></div>");
@@ -985,6 +1114,32 @@ fn tooltip(iteration: &Iteration) -> String {
     text
 }
 
+fn plan_tooltip(iteration: &Iteration) -> String {
+    let mut text = match &iteration.plan {
+        None => "No plan file in this commit".to_string(),
+        Some(step) => {
+            let changes = &step.changes;
+            let counts: Vec<String> = [
+                (changes.completed.len(), "ticked off"),
+                (changes.added.len(), "added"),
+                (changes.dropped.len(), "removed unticked"),
+                (changes.reopened.len(), "reopened"),
+            ]
+            .iter()
+            .filter(|(count, _)| *count > 0)
+            .map(|(count, name)| format!("{count} {name}"))
+            .collect();
+            let mut text = format!("{} done, {} to do", step.done, step.todo);
+            if !counts.is_empty() {
+                let _ = write!(text, "\n{}", counts.join(", "));
+            }
+            text
+        }
+    };
+    let _ = write!(text, "\n{} {}", short(&iteration.commit), iteration.subject);
+    text
+}
+
 fn escape(text: &str) -> String {
     super::ui::escape_html(text)
 }
@@ -1003,13 +1158,6 @@ fn legend(items: &[(&str, &str)]) -> String {
 
 fn render_html(timeline: &Timeline) -> String {
     let iterations = &timeline.iterations;
-    let max_open = iterations.iter().map(|i| i.open).max().unwrap_or(0);
-    let max_added = iterations
-        .iter()
-        .map(|i| i.changes.added.len())
-        .max()
-        .unwrap_or(0);
-    let max_gone = iterations.iter().map(gone).max().unwrap_or(0);
     let present: Vec<(&str, &str)> = SEVERITIES
         .iter()
         .filter(|name| {
@@ -1032,7 +1180,15 @@ fn render_html(timeline: &Timeline) -> String {
         out,
         "<section><h2>Open findings</h2>{}{}</section>",
         legend(&present),
-        chart(timeline, "Open findings per commit", max_open, 0, true)
+        chart(timeline, "Open findings per commit", |iteration| Column {
+            up: SEVERITIES
+                .iter()
+                .rev()
+                .filter_map(|name| Some((*name, *iteration.open_by_severity.get(name)?)))
+                .collect(),
+            down: ("gone", 0),
+            tooltip: tooltip(iteration),
+        })
     );
     let _ = write!(
         out,
@@ -1044,17 +1200,45 @@ fn render_html(timeline: &Timeline) -> String {
         chart(
             timeline,
             "Findings added and gone per commit",
-            max_added,
-            max_gone,
-            false
+            |iteration| {
+                Column {
+                    up: vec![("added", iteration.changes.added.len())],
+                    down: ("gone", gone(iteration)),
+                    tooltip: tooltip(iteration),
+                }
+            }
         )
     );
-    out.push_str(r#"<section><h2>Commits</h2><div class="scroll"><table><thead><tr><th class="l">Commit</th><th class="l">Date</th><th class="l">Subject</th><th>Open</th><th>Added</th><th>Cleared</th><th>Deleted</th><th>Moved</th><th>Back again</th><th>Unchecked files</th></tr></thead><tbody>"#);
+    let plan = plan_note(timeline);
+    if let Some(note) = &plan {
+        let _ = write!(
+            out,
+            "<section><h2>Plan</h2><p>{}</p>{}{}</section>",
+            escape(note),
+            legend(&[("done", "Done"), ("todo", "To do")]),
+            chart(timeline, "Plan items per commit", |iteration| {
+                let (done, todo) = iteration
+                    .plan
+                    .as_ref()
+                    .map_or((0, 0), |step| (step.done, step.todo));
+                Column {
+                    up: vec![("done", done), ("todo", todo)],
+                    down: ("gone", 0),
+                    tooltip: plan_tooltip(iteration),
+                }
+            })
+        );
+    }
+    out.push_str(r#"<section><h2>Commits</h2><div class="scroll"><table><thead><tr><th class="l">Commit</th><th class="l">Date</th><th class="l">Subject</th><th>Open</th><th>Added</th><th>Cleared</th><th>Deleted</th><th>Moved</th><th>Back again</th><th>Unchecked files</th>"#);
+    if plan.is_some() {
+        out.push_str("<th>Plan done</th><th>Plan to do</th>");
+    }
+    out.push_str("</tr></thead><tbody>");
     for iteration in iterations.iter().rev() {
         let changes = &iteration.changes;
         let _ = write!(
             out,
-            r#"<tr><td class="l">{}</td><td class="l">{}</td><td class="l">{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>"#,
+            r#"<tr><td class="l">{}</td><td class="l">{}</td><td class="l">{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td>"#,
             escape(short(&iteration.commit)),
             escape(iteration.committed_at.get(..10).unwrap_or_default()),
             escape(&iteration.subject),
@@ -1066,9 +1250,17 @@ fn render_html(timeline: &Timeline) -> String {
             changes.reintroduced.len(),
             iteration.unchecked_files.len()
         );
+        match (&plan, &iteration.plan) {
+            (None, _) => {}
+            (Some(_), None) => out.push_str("<td>-</td><td>-</td>"),
+            (Some(_), Some(step)) => {
+                let _ = write!(out, "<td>{}</td><td>{}</td>", step.done, step.todo);
+            }
+        }
+        out.push_str("</tr>");
     }
     out.push_str("</tbody></table></div></section><section><h2>How to read this</h2><ul>");
-    for limit in timeline.limits {
+    for limit in &timeline.limits {
         let _ = write!(out, "<li>{}</li>", escape(limit));
     }
     let _ = write!(

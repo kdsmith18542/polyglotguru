@@ -171,6 +171,72 @@ fn rejects_bad_input_with_a_usage_error() {
     assert!(!out.join("timeline.json").exists());
 }
 
+#[test]
+fn follows_a_plan_and_tells_finished_from_dropped() {
+    let temp = tempfile::tempdir().expect("temp dir");
+    let root = temp.path().join("repo");
+    fs::create_dir(&root).expect("create repository");
+    git(&root, &["init", "-q"]);
+    commit(&root, "app.py", "print(1)\n", "start");
+    let plan = "- [ ] login\n- [ ] <b>search</b>\n- [x] setup\n";
+    commit(&root, "Todo.md", plan, "write the plan");
+    let rewritten = "- [x] login\n- [x] setup\n- [ ] billing\n";
+    commit(&root, "Todo.md", rewritten, "work and rewrite");
+    commit(&root, "docs/next.md", "- [ ] later\n", "second plan");
+
+    let out = temp.path().join("out");
+    let document = json(&timeline(&root, &out, &["--json"]));
+    assert_eq!(document["plan_files"], serde_json::json!(["Todo.md"]));
+    let steps = &document["iterations"];
+    assert!(steps[0]["plan"].is_null());
+    assert_eq!(steps[1]["plan"]["todo"], 2);
+    assert_eq!(steps[1]["plan"]["changes"]["added"], serde_json::json!([]));
+    let last = &steps[2]["plan"];
+    assert_eq!((&last["done"], &last["todo"]), (&2.into(), &1.into()));
+    assert_eq!(
+        last["changes"],
+        serde_json::json!({
+            "completed": ["login"],
+            "reopened": [],
+            "reworded": [],
+            "added": ["billing"],
+            "added_done": 0,
+            "dropped": ["<b>search</b>"],
+        })
+    );
+    let html = fs::read_to_string(out.join("timeline.html")).expect("read HTML");
+    assert!(html.contains("<h2>Plan</h2>"));
+
+    let both = timeline(
+        &root,
+        &out,
+        &["--force", "--plan", "./Todo.md", "--plan", "docs/next.md"],
+    );
+    let text = String::from_utf8_lossy(&both.stdout);
+    assert!(
+        text.contains("1 done and 2 to do at the start, 2 done and 2 to do now"),
+        "{text}"
+    );
+
+    let missing = timeline(&root, &out, &["--force", "--plan", "PLAN.md"]);
+    assert_eq!(missing.status.code(), Some(2));
+}
+
+#[test]
+fn a_repository_without_a_plan_shows_no_plan() {
+    let temp = tempfile::tempdir().expect("temp dir");
+    let root = temp.path().join("repo");
+    fs::create_dir(&root).expect("create repository");
+    git(&root, &["init", "-q"]);
+    commit(&root, "TODO.md", "Nothing to tick here.\n", "one");
+    let out = temp.path().join("out");
+    let text = timeline(&root, &out, &[]);
+    assert!(text.status.success());
+    assert!(!String::from_utf8_lossy(&text.stdout).contains("TODO "));
+    let html = fs::read_to_string(out.join("timeline.html")).expect("read HTML");
+    assert!(!html.contains("<h2>Plan</h2>"));
+}
+
 /// Checking a commit must not run anything the repository configures.
 #[cfg(unix)]
 #[test]

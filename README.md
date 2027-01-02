@@ -19,8 +19,8 @@ never execute the code they read.
 - **Scan:** parses Python, TypeScript/TSX, Rust and Solidity with Tree-sitter,
   resolves imports across files and reads Cargo manifests. Writes a snapshot
   and a graph as deterministic, schema-validated JSON.
-- **Cross-language links:** connects HTTP/OpenAPI, Protobuf/gRPC, C FFI,
-  message-queue, shared-config and generated-code endpoints, each with its
+- **Cross-language links:** connects HTTP/OpenAPI, Protobuf/gRPC, Tauri, C
+  FFI, message-queue, shared-config and generated-code endpoints, each with its
   evidence and a confirmed or candidate state.
 - **Query and impact:** answers graph questions and shows what a changed file
   or symbol can affect.

@@ -1118,7 +1118,7 @@ dependencies = [
 
 [[package]]
 name = "pcara-ai"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "hex",
  "jsonschema",
@@ -1133,7 +1133,7 @@ dependencies = [
 
 [[package]]
 name = "pcara-analyzers"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "pcara-export",
  "pcara-semantic",
@@ -1146,7 +1146,7 @@ dependencies = [
 
 [[package]]
 name = "pcara-bridges"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "pcara-semantic",
  "regex",
@@ -1157,7 +1157,7 @@ dependencies = [
 
 [[package]]
 name = "pcara-cryptosec"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ed25519-dalek",
  "fips204",
@@ -1180,7 +1180,7 @@ dependencies = [
 
 [[package]]
 name = "pcara-export"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jsonschema",
  "pcara-semantic",
@@ -1205,7 +1205,7 @@ dependencies = [
 
 [[package]]
 name = "pcara-language"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "pcara-semantic",
  "serde",
@@ -1213,7 +1213,7 @@ dependencies = [
 
 [[package]]
 name = "pcara-parser-ts"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "pcara-language",
  "pcara-semantic",
@@ -1226,7 +1226,7 @@ dependencies = [
 
 [[package]]
 name = "pcara-rules"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "hex",
  "pcara-semantic",
@@ -1240,7 +1240,7 @@ dependencies = [
 
 [[package]]
 name = "pcara-semantic"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "hex",
  "serde",

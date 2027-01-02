@@ -20,7 +20,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.90"
 license = "Apache-2.0"
@@ -28,21 +28,21 @@ repository = "https://github.com/kdsmith18542/polyglotguru"
 authors = ["PCARA contributors"]
 
 [workspace.dependencies]
-pcara-ai = { version = "0.1.0", path = "crates/pcara-ai" }
-pcara-analyzers = { version = "0.1.0", path = "crates/pcara-analyzers" }
-pcara-bridges = { version = "0.1.0", path = "crates/pcara-bridges" }
-pcara-core = { version = "0.1.0", path = "crates/pcara-core" }
-pcara-cryptosec = { version = "0.1.0", path = "crates/pcara-cryptosec" }
-pcara-export = { version = "0.1.0", path = "crates/pcara-export" }
-pcara-extension = { version = "0.1.0", path = "crates/pcara-extension" }
-pcara-graph = { version = "0.1.0", path = "crates/pcara-graph" }
-pcara-language = { version = "0.1.0", path = "crates/pcara-language" }
-pcara-parser-ts = { version = "0.1.0", path = "crates/pcara-parser-ts" }
-pcara-polyforge = { version = "0.1.0", path = "crates/pcara-polyforge" }
-pcara-project = { version = "0.1.0", path = "crates/pcara-project" }
-pcara-rules = { version = "0.1.0", path = "crates/pcara-rules" }
-pcara-semantic = { version = "0.1.0", path = "crates/pcara-semantic" }
-pcara-store = { version = "0.1.0", path = "crates/pcara-store" }
+pcara-ai = { version = "0.1.1", path = "crates/pcara-ai" }
+pcara-analyzers = { version = "0.1.1", path = "crates/pcara-analyzers" }
+pcara-bridges = { version = "0.1.1", path = "crates/pcara-bridges" }
+pcara-core = { version = "0.1.1", path = "crates/pcara-core" }
+pcara-cryptosec = { version = "0.1.1", path = "crates/pcara-cryptosec" }
+pcara-export = { version = "0.1.1", path = "crates/pcara-export" }
+pcara-extension = { version = "0.1.1", path = "crates/pcara-extension" }
+pcara-graph = { version = "0.1.1", path = "crates/pcara-graph" }
+pcara-language = { version = "0.1.1", path = "crates/pcara-language" }
+pcara-parser-ts = { version = "0.1.1", path = "crates/pcara-parser-ts" }
+pcara-polyforge = { version = "0.1.1", path = "crates/pcara-polyforge" }
+pcara-project = { version = "0.1.1", path = "crates/pcara-project" }
+pcara-rules = { version = "0.1.1", path = "crates/pcara-rules" }
+pcara-semantic = { version = "0.1.1", path = "crates/pcara-semantic" }
+pcara-store = { version = "0.1.1", path = "crates/pcara-store" }
 
 clap = { version = "4.5", features = ["derive"] }
 ed25519-dalek = "3.0"

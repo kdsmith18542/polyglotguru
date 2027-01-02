@@ -169,6 +169,17 @@ def test_dependency_list_check_finds_drift():
     assert "scripts/generate_sbom.py --check" in text
 
 
+def test_sbom_names_the_workspace_version():
+    import tomllib
+
+    cargo = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+    sbom = json.loads((ROOT / "sbom.cdx.json").read_text(encoding="utf-8"))
+    assert (
+        sbom["metadata"]["component"]["version"]
+        == cargo["workspace"]["package"]["version"]
+    )
+
+
 def test_workflows_pin_actions_to_full_shas_and_dependabot_exists():
     for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
         for match in re.finditer(r"uses:\s*([^\s#]+)", path.read_text(encoding="utf-8")):

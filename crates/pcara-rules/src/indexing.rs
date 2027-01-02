@@ -20,6 +20,8 @@ pub(crate) fn cannot_panic(node: Node<'_>, function: Node<'_>, source: &str) -> 
     is_json(base, function, source, node.start_byte())
         || clamped_to_length(base, index, function, source)
         || length_was_checked(node, base, index, function, source)
+        || position_was_checked(node, base, index, function, source)
+        || position_was_derived(node, base, index, function, source)
 }
 
 fn compact(node: Node<'_>, source: &str) -> String {
@@ -27,6 +29,17 @@ fn compact(node: Node<'_>, source: &str) -> String {
         .chars()
         .filter(|c| !c.is_whitespace())
         .collect()
+}
+
+/// The pattern of a `let`, parameter, `for` or match arm, without the guard
+/// that follows it in `pattern if guard => ...`.
+fn pattern_of(node: Node<'_>) -> Option<Node<'_>> {
+    let pattern = node.child_by_field_name("pattern")?;
+    if pattern.kind() == "match_pattern" {
+        pattern.named_child(0)
+    } else {
+        Some(pattern)
+    }
 }
 
 /// Every `let` and parameter of `function` that introduces `name`, or `None`
@@ -38,7 +51,7 @@ fn bindings<'t>(function: Node<'t>, name: &str, source: &str) -> Option<Vec<Bind
         let pattern = match node.kind() {
             "closure_parameters" => Some(node),
             "parameter" | "let_declaration" | "let_condition" | "for_expression" | "match_arm" => {
-                node.child_by_field_name("pattern")
+                pattern_of(node)
             }
             _ => None,
         };
@@ -195,17 +208,44 @@ fn length_was_checked(
         return false;
     };
     let name = text(base, source);
-    // One binding that cannot change, so the test still holds at the index.
-    let fixed = bindings(function, name, source).is_some_and(|all| {
-        matches!(&all[..], [only] if !only.mutable
-            && only.declared.is_none_or(|kind| !text(kind, source).contains("mut ")))
-    });
-    if !fixed || (index.kind() == "range_expression" && !is_sequence(base, function, source)) {
+    if !is_fixed(name, function, source)
+        || (index.kind() == "range_expression" && !is_sequence(base, function, source))
+    {
         return false;
     }
-    let holds =
-        |condition: Node<'_>, outcome: bool| implies(condition, outcome, name, needed, source);
+    guarded(node, function, source, &|condition, outcome, _| {
+        implies(condition, outcome, source, &|leaf, outcome| {
+            shows_length(leaf, outcome, name, needed, source)
+        })
+    })
+}
 
+/// Does `name` have one binding whose length cannot change? Then whatever a
+/// test showed about its length still holds at the index.
+fn is_fixed(name: &str, function: Node<'_>, source: &str) -> bool {
+    bindings(function, name, source).is_some_and(|all| {
+        matches!(&all[..], [only] if !only.mutable
+        && only.declared.is_none_or(|kind| !text(kind, source).contains("mut "))
+        && only.value.is_none_or(|value| {
+            let value_text = text(value, source);
+            !value_text.contains("&mut ")
+                && !value_text.contains("_mut(")
+                // `let y = x` can hand over a `&mut` that `x` holds.
+                && (value.kind() != "identifier"
+                    || (value_text != name && is_fixed(value_text, function, source)))
+        }))
+    })
+}
+
+/// Is `node` only reached after a condition that `shows` accepts? It gets the
+/// condition, its outcome, and the outermost repeated code around `node`.
+fn guarded(
+    node: Node<'_>,
+    function: Node<'_>,
+    source: &str,
+    shows: &dyn Fn(Node<'_>, bool, Option<Node<'_>>) -> bool,
+) -> bool {
+    let mut repeated = None;
     let mut current = node;
     while let Some(parent) = current.parent().filter(|_| current.id() != function.id()) {
         let is_field = |field: &str| {
@@ -213,6 +253,7 @@ fn length_was_checked(
                 .child_by_field_name(field)
                 .is_some_and(|child| child.id() == current.id())
         };
+        let holds = |condition: Node<'_>, outcome: bool| shows(condition, outcome, repeated);
         let known = match parent.kind() {
             "binary_expression" if is_field("right") => {
                 let operator = parent
@@ -235,6 +276,10 @@ fn length_was_checked(
                         is_field("alternative") && holds(condition, false)
                     }
                 }),
+            "match_arm" if is_field("value") => parent
+                .child_by_field_name("pattern")
+                .and_then(|pattern| pattern.child_by_field_name("condition"))
+                .is_some_and(|condition| holds(condition, true)),
             "block" => {
                 let mut cursor = parent.walk();
                 let earlier: Vec<Node<'_>> = parent
@@ -250,9 +295,379 @@ fn length_was_checked(
         if known {
             return true;
         }
+        if matches!(
+            parent.kind(),
+            "while_expression" | "loop_expression" | "for_expression" | "closure_expression"
+        ) {
+            repeated = Some(parent);
+        }
         current = parent;
     }
     false
+}
+
+/// A position plus a constant: `i`, `i + 2` or `i as usize`.
+struct Position<'s> {
+    name: &'s str,
+    expression: String,
+    plus: usize,
+}
+
+fn position<'s>(node: Node<'_>, source: &'s str) -> Option<Position<'s>> {
+    match node.kind() {
+        "identifier" => Some(Position {
+            name: text(node, source),
+            expression: compact(node, source),
+            plus: 0,
+        }),
+        "parenthesized_expression" => position(node.named_child(0)?, source),
+        "type_cast_expression" => {
+            let value = node.child_by_field_name("value")?;
+            (value.kind() == "identifier").then(|| Position {
+                name: text(value, source),
+                expression: compact(node, source),
+                plus: 0,
+            })
+        }
+        "binary_expression" => {
+            if text(node.child_by_field_name("operator")?, source) != "+" {
+                return None;
+            }
+            let mut left = position(node.child_by_field_name("left")?, source)?;
+            let right = text(node.child_by_field_name("right")?, source);
+            left.plus = left.plus.checked_add(right.parse().ok()?)?;
+            Some(left)
+        }
+        _ => None,
+    }
+}
+
+/// The position in `x[i]`, or in the one-sided ranges `x[i..]` and `x[..i]`,
+/// and whether it is a range.
+fn indexed_position<'s>(index: Node<'_>, source: &'s str) -> Option<(Position<'s>, bool)> {
+    if index.kind() != "range_expression" {
+        return Some((position(index, source)?, false));
+    }
+    if index.named_child_count() != 1 || text(index, source).contains("..=") {
+        return None;
+    }
+    Some((position(index.named_child(0)?, source)?, true))
+}
+
+/// `x[i]` where `i` was compared with `x.len()` and has not changed since, as
+/// in `while i < x.len() { x[i] }`.
+fn position_was_checked(
+    node: Node<'_>,
+    base: Node<'_>,
+    index: Node<'_>,
+    function: Node<'_>,
+    source: &str,
+) -> bool {
+    let Some((wanted, is_range)) = indexed_position(index, source) else {
+        return false;
+    };
+    if base.kind() != "identifier"
+        || !is_fixed(text(base, source), function, source)
+        || (is_range && !is_sequence(base, function, source))
+    {
+        return false;
+    }
+    let length = format!("{}.len()", text(base, source));
+    // `tested` picks which `i + n` in a condition counts as proof.
+    let shown = |allow_equal: bool, tested: &dyn Fn(usize) -> bool| {
+        guarded(node, function, source, &|condition, outcome, repeated| {
+            implies(condition, outcome, source, &|leaf, outcome| {
+                below_length(leaf, outcome, &length, allow_equal, source).is_some_and(|found| {
+                    found.expression == wanted.expression && tested(found.plus)
+                })
+            }) && !may_change(wanted.name, condition, node, repeated, function, source)
+        })
+    };
+    // `i + 4 <= x.len()` also holds when `i + 4` wraps around to 0, so a larger
+    // sum says something about a smaller one only once `i` itself is known.
+    shown(is_range, &|plus| plus == wanted.plus)
+        || (shown(false, &|plus| plus == 0) && shown(is_range, &|plus| plus >= wanted.plus))
+}
+
+/// The position that `condition` being `outcome` puts below `length`, or at
+/// most at `length` when `allow_equal`.
+fn below_length<'s>(
+    condition: Node<'_>,
+    outcome: bool,
+    length: &str,
+    allow_equal: bool,
+    source: &'s str,
+) -> Option<Position<'s>> {
+    if condition.kind() != "binary_expression" {
+        return None;
+    }
+    let left = condition.child_by_field_name("left")?;
+    let right = condition.child_by_field_name("right")?;
+    let operator = text(condition.child_by_field_name("operator")?, source);
+    let (operator, tested) = if compact(right, source) == length {
+        (operator, left)
+    } else if compact(left, source) == length {
+        (mirrored(operator), right)
+    } else {
+        return None;
+    };
+    let below = matches!((operator, outcome), ("<", true) | (">=", false));
+    let at_most = matches!(
+        (operator, outcome),
+        ("<=" | "==", true) | (">" | "!=", false)
+    );
+    if below || (allow_equal && at_most) {
+        position(tested, source)
+    } else {
+        None
+    }
+}
+
+fn mirrored(operator: &str) -> &str {
+    match operator {
+        "<" => ">",
+        "<=" => ">=",
+        ">" => "<",
+        ">=" => "<=",
+        other => other,
+    }
+}
+
+fn holds_node(outer: Node<'_>, inner: Node<'_>) -> bool {
+    outer.start_byte() <= inner.start_byte() && inner.end_byte() <= outer.end_byte()
+}
+
+/// Could `name` have a new value at `node`, after `condition` was tested? Code
+/// in `repeated` can run again before `node`, so all of it counts.
+fn may_change(
+    name: &str,
+    condition: Node<'_>,
+    node: Node<'_>,
+    repeated: Option<Node<'_>>,
+    function: Node<'_>,
+    source: &str,
+) -> bool {
+    let between = condition.end_byte()..node.start_byte();
+    let mut changed = false;
+    walk(function, |child, _| {
+        // Another arm of a `match` around `node` does not run before it.
+        let other_arm = child.parent().is_some_and(|arm| {
+            arm.kind() == "match_arm"
+                && arm.child_by_field_name("value").map(|value| value.id()) == Some(child.id())
+                && !holds_node(arm, node)
+                && arm.parent().is_some_and(|all| holds_node(all, node))
+        });
+        if other_arm && !repeated.is_some_and(|outer| holds_node(outer, child)) {
+            return false;
+        }
+        let counts = between.contains(&child.start_byte())
+            || repeated.is_some_and(|outer| {
+                (outer.start_byte()..outer.end_byte()).contains(&child.start_byte())
+            });
+        if !counts {
+            return true;
+        }
+        let touched = match child.kind() {
+            "assignment_expression" | "compound_assignment_expr" => {
+                child.child_by_field_name("left")
+            }
+            "reference_expression" if text(child, source).starts_with("&mut") => Some(child),
+            "let_declaration" | "let_condition" | "match_arm" | "for_expression" => {
+                pattern_of(child)
+            }
+            "closure_parameters" | "macro_invocation" => Some(child),
+            _ => None,
+        };
+        changed |= touched.is_some_and(|part| identifiers(part, source).contains(&name));
+        true
+    });
+    changed
+}
+
+/// Where the value that `name` has at `node` came from.
+enum Origin<'t> {
+    /// `let name = value`
+    Value(Node<'t>),
+    /// `Some(name)` taken from `value`, or `value?`
+    Found(Node<'t>),
+}
+
+fn origin<'t>(name: &str, node: Node<'t>, function: Node<'t>, source: &str) -> Option<Origin<'t>> {
+    let binds = |part: Node<'t>| {
+        pattern_of(part).is_some_and(|pattern| identifiers(pattern, source).contains(&name))
+    };
+    let taken_from = |part: Node<'t>| {
+        let pattern = compact(part.child_by_field_name("pattern")?, source);
+        let value = part.child_by_field_name("value")?;
+        let mut cursor = part.walk();
+        let mutable = part
+            .children(&mut cursor)
+            .any(|child| child.kind() == "mutable_specifier");
+        if mutable {
+            None
+        } else if pattern == format!("Some({name})") {
+            Some(Origin::Found(value))
+        } else if pattern != name {
+            None
+        } else if value.kind() == "try_expression" {
+            value.named_child(0).map(Origin::Found)
+        } else {
+            Some(Origin::Value(value))
+        }
+    };
+    let mut current = node;
+    while let Some(parent) = current.parent().filter(|_| current.id() != function.id()) {
+        match parent.kind() {
+            "block" => {
+                let mut cursor = parent.walk();
+                let nearest = parent
+                    .named_children(&mut cursor)
+                    .take_while(|child| child.id() != current.id())
+                    .filter(|child| child.kind() == "let_declaration" && binds(*child))
+                    .last();
+                if let Some(nearest) = nearest {
+                    return taken_from(nearest);
+                }
+            }
+            "if_expression" | "while_expression" => {
+                let in_alternative = parent
+                    .child_by_field_name("alternative")
+                    .is_some_and(|other| other.id() == current.id());
+                let condition = parent.child_by_field_name("condition")?;
+                let mut matched = Vec::new();
+                walk(condition, |child, _| {
+                    if child.kind() == "let_condition" && binds(child) {
+                        matched.push(child);
+                    }
+                    true
+                });
+                if !in_alternative && !matched.is_empty() {
+                    return match matched[..] {
+                        [only] if condition.id() != current.id() => taken_from(only),
+                        _ => None,
+                    };
+                }
+            }
+            "match_arm" | "for_expression" if binds(parent) => return None,
+            "closure_expression" => {
+                let parameters = parent.child_by_field_name("parameters")?;
+                if identifiers(parameters, source).contains(&name) {
+                    // `value.map(|name| ...)`
+                    let called = parent.parent()?.parent()?.child_by_field_name("function")?;
+                    let method = text(called.child_by_field_name("field")?, source);
+                    return (compact(parameters, source) == format!("|{name}|")
+                        && matches!(method, "map" | "and_then"))
+                    .then(|| called.child_by_field_name("value"))
+                    .flatten()
+                    .map(Origin::Found);
+                }
+            }
+            _ => {}
+        }
+        current = parent;
+    }
+    None
+}
+
+/// The receiver, method name and arguments of `receiver.method(arguments)`.
+fn method_call<'t, 's>(call: Node<'t>, source: &'s str) -> Option<(Node<'t>, &'s str, Node<'t>)> {
+    let called = call.child_by_field_name("function")?;
+    Some((
+        called.child_by_field_name("value")?,
+        text(called.child_by_field_name("field")?, source),
+        call.child_by_field_name("arguments")?,
+    ))
+}
+
+/// A position that was made from the value itself: capped with
+/// `n.min(x.len())`, or the result of `x.find(..)` or `x.iter().position(..)`.
+fn position_was_derived(
+    node: Node<'_>,
+    base: Node<'_>,
+    index: Node<'_>,
+    function: Node<'_>,
+    source: &str,
+) -> bool {
+    let Some((wanted, is_range)) = indexed_position(index, source) else {
+        return false;
+    };
+    // `x.as_bytes()[i]` reads the same positions as `x`.
+    let (owner, as_bytes) = match method_call(base, source) {
+        Some((receiver, "as_bytes", _)) => (receiver, true),
+        _ => (base, false),
+    };
+    if owner.kind() != "identifier"
+        || wanted.expression != wanted.name
+        || !is_fixed(text(owner, source), function, source)
+    {
+        return false;
+    }
+    let name = text(owner, source);
+    match origin(wanted.name, node, function, source) {
+        Some(Origin::Value(value)) => {
+            is_range
+                && wanted.plus == 0
+                && is_sequence(owner, function, source)
+                && method_call(value, source).is_some_and(|(_, method, arguments)| {
+                    method == "min" && compact(arguments, source) == format!("({name}.len())")
+                })
+        }
+        Some(Origin::Found(value)) => {
+            let Some((receiver, method, arguments)) = method_call(value, source) else {
+                return false;
+            };
+            let receiver = compact(receiver, source);
+            // How many bytes or items are known to be there, and whether the
+            // text can be cut after each of them.
+            let found = match method {
+                "position" | "rposition" if receiver == format!("{name}.iter()") => Some(1),
+                "find" | "rfind" if receiver == name => arguments
+                    .named_child(0)
+                    .and_then(|p| ascii_width(p, source)),
+                _ => None,
+            };
+            let searched = matches!(method, "find" | "rfind") && receiver == name;
+            if is_range {
+                // A search result is always a valid place to cut.
+                (wanted.plus == 0 && searched) || found.is_some_and(|width| wanted.plus <= width)
+            } else {
+                (as_bytes || !searched) && found.is_some_and(|width| wanted.plus < width)
+            }
+        }
+        None => false,
+    }
+}
+
+/// The length of the text that a search pattern matches, when it is the same
+/// for every match and plain ASCII.
+fn ascii_width(pattern: Node<'_>, source: &str) -> Option<usize> {
+    let literal = text(pattern, source);
+    match pattern.kind() {
+        "string_literal" => {
+            let inner = literal.strip_prefix('"')?.strip_suffix('"')?;
+            (inner.is_ascii() && !inner.contains('\\')).then_some(inner.len())
+        }
+        "char_literal" => {
+            let inner = literal.strip_prefix('\'')?.strip_suffix('\'')?;
+            let plain = inner.len() == 1 && inner.is_ascii();
+            let escaped = matches!(
+                inner,
+                "\\n" | "\\r" | "\\t" | "\\0" | "\\\\" | "\\'" | "\\\""
+            );
+            (plain || escaped).then_some(1)
+        }
+        "array_expression" => {
+            let mut cursor = pattern.walk();
+            let mut characters = pattern.named_children(&mut cursor).peekable();
+            characters.peek()?;
+            characters
+                .all(|one| one.kind() == "char_literal" && ascii_width(one, source) == Some(1))
+                .then_some(1)
+        }
+        "reference_expression" => ascii_width(pattern.child_by_field_name("value")?, source)
+            .filter(|_| text(pattern, source).starts_with("&[")),
+        _ => None,
+    }
 }
 
 /// The condition of `if condition { ...; return }` with no `else`.
@@ -284,15 +699,47 @@ fn early_exit(statement: Node<'_>) -> Option<Node<'_>> {
     .flatten()
 }
 
-/// Does `condition` being `outcome` mean that `name` has `needed` elements?
-fn implies(condition: Node<'_>, outcome: bool, name: &str, needed: usize, source: &str) -> bool {
+/// Does `condition` being `outcome` mean that one of its parts, with the
+/// outcome it must then have, satisfies `shows`?
+fn implies(
+    condition: Node<'_>,
+    outcome: bool,
+    source: &str,
+    shows: &dyn Fn(Node<'_>, bool) -> bool,
+) -> bool {
+    let any = |outcome: bool| {
+        let mut cursor = condition.walk();
+        let parts: Vec<Node<'_>> = condition.named_children(&mut cursor).collect();
+        parts
+            .into_iter()
+            .any(|part| implies(part, outcome, source, shows))
+    };
     match condition.kind() {
-        "parenthesized_expression" => condition
-            .named_child(0)
-            .is_some_and(|inner| implies(inner, outcome, name, needed, source)),
-        "unary_expression" if text(condition, source).starts_with('!') => condition
-            .named_child(0)
-            .is_some_and(|inner| implies(inner, !outcome, name, needed, source)),
+        "parenthesized_expression" => any(outcome),
+        "let_chain" => outcome && any(true),
+        "unary_expression" if text(condition, source).starts_with('!') => any(!outcome),
+        "binary_expression"
+            if condition
+                .child_by_field_name("operator")
+                .is_some_and(|operator| {
+                    text(operator, source) == if outcome { "&&" } else { "||" }
+                }) =>
+        {
+            any(outcome)
+        }
+        _ => shows(condition, outcome),
+    }
+}
+
+/// Does `condition` being `outcome` mean that `name` has `needed` elements?
+fn shows_length(
+    condition: Node<'_>,
+    outcome: bool,
+    name: &str,
+    needed: usize,
+    source: &str,
+) -> bool {
+    match condition.kind() {
         "call_expression" => {
             !outcome && needed <= 1 && compact(condition, source) == format!("{name}.is_empty()")
         }
@@ -305,11 +752,6 @@ fn implies(condition: Node<'_>, outcome: bool, name: &str, needed: usize, source
                 return false;
             };
             let operator = text(operator, source);
-            if operator == if outcome { "&&" } else { "||" } {
-                return [left, right]
-                    .into_iter()
-                    .any(|side| implies(side, outcome, name, needed, source));
-            }
             let (left, right) = (compact(left, source), compact(right, source));
             if outcome
                 && needed <= 1
@@ -323,14 +765,7 @@ fn implies(condition: Node<'_>, outcome: bool, name: &str, needed: usize, source
             let (operator, bound) = if left == length {
                 (operator, right)
             } else if right == length {
-                let mirrored = match operator {
-                    "<" => ">",
-                    "<=" => ">=",
-                    ">" => "<",
-                    ">=" => "<=",
-                    other => other,
-                };
-                (mirrored, left)
+                (mirrored(operator), left)
             } else {
                 return false;
             };

@@ -21,7 +21,7 @@ There are two corpora, and their results are never added together:
 | Class hits that point at the bug | 12 | 0 |
 | Broad-rule hits that point at the bug | n/a | 4 |
 | File hits | 24 | 25 |
-| Findings | 322 | 1,050 |
+| Findings | 322 | 1,049 |
 | Unmatched alarms | 17 | 63 |
 | Inventory items found | 12 of 12 | 16 of 20 |
 
@@ -235,7 +235,7 @@ Projects and bugs are chosen by a fixed rule, recorded in the manifest's
 
 | Project | Files analysed | Findings | Class hits | Broad-rule hits | File hits | Unmatched alarms | Inventory |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Nimiq | 709 of 853 | 349 | 0 / 15 | 7 / 15 | 11 / 15 | 11 | 1 / 3 |
+| Nimiq | 709 of 853 | 348 | 0 / 15 | 7 / 15 | 11 / 15 | 11 | 1 / 3 |
 | Nervos CKB | 430 of 544 | 112 | 1 / 10 | 1 / 10 | 6 / 10 | 16 | 1 / 1 |
 | rust-libp2p | 440 of 649 | 98 | 0 / 5 | 1 / 5 | 1 / 5 | 32 | 4 / 4 |
 | CosmWasm | 223 of 473 | 152 | 0 / 5 | 1 / 5 | 4 / 5 | 0 | 2 / 2 |
@@ -247,13 +247,13 @@ Projects and bugs are chosen by a fixed rule, recorded in the manifest's
 | ENS v1 | 142 of 318 | 4 | 0 / 1 | 0 / 1 | 0 / 1 | 0 | 1 / 2 |
 | RISC Zero Ethereum | 146 of 261 | 19 | 0 / 1 | 0 / 1 | 0 / 1 | 0 | 0 / 1 |
 | ENS v2 | 391 of 642 | 24 | 0 / 5 | 0 / 5 | 0 / 5 | 0 | 1 / 1 |
-| **Total** | | **1,050** | **1 / 52** | **10 / 52** | **25 / 52** | **63** | **16 / 20** |
+| **Total** | | **1,049** | **1 / 52** | **10 / 52** | **25 / 52** | **63** | **16 / 20** |
 
 ### Held-out findings by rule
 
 | Rule | Findings | Kind |
 |---|---:|---|
-| `RUST-PANIC-001` | 344 | robustness |
+| `RUST-PANIC-001` | 343 | robustness |
 | `PQC-INV-001` | 336 | inventory |
 | `RUST-ARITH-001` | 116 | arithmetic |
 | `RUST-UNSAFE-001` | 112 | inventory |

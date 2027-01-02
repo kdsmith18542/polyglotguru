@@ -3,6 +3,27 @@
 Notable changes to the PCARA engine and the legacy v1 application. Schema
 versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
 
+## [Unreleased]
+
+### Added
+
+- `pcara impact` warns when dependents may be missing: the changed file's
+  language is not parsed, an import with a matching name could not be resolved,
+  or its language has no links to the repository's other languages. The JSON
+  output lists the same under `warnings`.
+
+### Changed
+
+- Python imports that only resolve if a file inside a package is run as a script
+  are marked `heuristic`, with low confidence.
+
+### Fixed
+
+- TypeScript imports through `paths` or `baseUrl` in `tsconfig.json` or
+  `jsconfig.json`, such as `@/components/Button`, resolve to their files.
+- Absolute Python imports resolve when the package is in a subfolder, such as
+  `sdk/python`.
+
 ## [0.1.0] - 2027-01-01
 
 The first release. Entries under Changed and Fixed compare it with earlier builds

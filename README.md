@@ -148,6 +148,11 @@ published advisories.
   parsed for symbols.
 - Solana, CosmWasm and ink! projects are recognized and audited as Rust. No
   rules are specific to them yet.
+- `pcara impact` can only follow links it found. It warns about gaps it can see,
+  but a short list does not prove that nothing else depends on a file.
+- TypeScript path aliases are read from `tsconfig.json` or `jsconfig.json`, not
+  from bundler settings or npm packages. Python search paths set at run time are
+  not followed.
 - Frameworks and dynamic patterns the extractors do not know are left out
   rather than guessed. [`docs/G2-CORPUS.md`](docs/G2-CORPUS.md) lists accuracy
   and known gaps.

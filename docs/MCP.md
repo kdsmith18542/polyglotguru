@@ -76,7 +76,7 @@ Run `pcara` with the argument `mcp` over standard input and output
 | `pcara_check` | Scan and run the open rules; write `findings.json`, `findings.sarif`, `check.json`. | Yes |
 | `pcara_validate` | Validate a snapshot, graph or export directory pair. | No |
 | `pcara_query` | Run a deterministic read-only graph query. | No |
-| `pcara_impact` | Compute reverse blast-radius impact for a changed file or symbol. | No |
+| `pcara_impact` | Compute reverse blast-radius impact for a changed file or symbol. `warnings` lists known gaps. | No |
 | `pcara_cryptosec_audit` | Build a CryptoSec static audit (`audit.json`, `findings.json`, `findings.sarif`, `report.md`, `cbom.json`). | Yes |
 | `pcara_cryptosec_gate` | Evaluate CryptoSec audit gate criteria. | No |
 | `pcara_cryptosec_compare` | Compare two CryptoSec audits as a retest diff. | No |

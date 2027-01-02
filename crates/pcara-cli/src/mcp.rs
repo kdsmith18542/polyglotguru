@@ -444,7 +444,7 @@ fn tools(allow_ai_review: bool) -> Value {
         tool(
             "pcara_impact",
             "Compute reverse impact",
-            "Compute reverse blast-radius impact for a changed file path, symbol qualified name, node id or label. Returns JSON. Offline; does not execute repository code.",
+            "Compute reverse blast-radius impact for a changed file path, symbol qualified name, node id or label. Returns JSON; `warnings` lists reasons why dependents may be missing. Offline; does not execute repository code.",
             json!({
                 "type": "object",
                 "properties": {

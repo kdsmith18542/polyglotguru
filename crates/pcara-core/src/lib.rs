@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 mod cargo;
 mod rust_paths;
+mod typescript_paths;
 
 use pcara_graph::build as build_graph;
 use pcara_language::{ParseCache, ParseCacheKey, ParseOutput, Parser, SourceFile, LANGUAGES};
@@ -518,6 +519,12 @@ fn resolve_imports(
                 .map(|language| (file.relative_path.as_str(), language.id))
         })
         .collect();
+    let typescript_configs = typescript_paths::Configs::new(
+        project
+            .files
+            .iter()
+            .filter_map(|file| Some((file.relative_path.as_str(), file.content.as_deref()?))),
+    );
 
     for dependency in imports {
         let Some(source_path) = files
@@ -530,23 +537,29 @@ fn resolve_imports(
         let Some(language) = languages_by_file.get(source_path) else {
             continue;
         };
+        let exact = |path| (path, Resolution::Resolved);
         let resolved = match *language {
             "python" => resolve_python_import(source_path, &dependency.target, &file_ids_by_path),
-            "typescript" => {
-                resolve_typescript_import(source_path, &dependency.target, &file_ids_by_path)
-            }
+            "typescript" => resolve_typescript_import(
+                source_path,
+                &dependency.target,
+                &file_ids_by_path,
+                &typescript_configs,
+            )
+            .map(exact),
             "solidity" => {
                 resolve_solidity_import(source_path, &dependency.target, &file_ids_by_path)
+                    .map(exact)
             }
             "rust" if dependency.kind == DependencyKind::Module => {
-                resolve_rust_module(source_path, &dependency.target, &file_ids_by_path)
+                resolve_rust_module(source_path, &dependency.target, &file_ids_by_path).map(exact)
             }
             _ => None,
         };
-        if let Some(path) = resolved {
+        if let Some((path, resolution)) = resolved {
             if let Some(file_id) = file_ids_by_path.get(path.as_str()) {
                 dependency.target_file_id = Some((*file_id).to_string());
-                dependency.resolution = Resolution::Resolved;
+                dependency.resolution = resolution;
             }
         }
     }
@@ -622,7 +635,8 @@ fn resolve_bindings(
                 } else {
                     format!("{}.{}", dependency.target, binding.imported)
                 };
-                if let Some(path) = resolve_python_import(source_path, &combined, &file_ids_by_path)
+                if let Some((path, resolution)) =
+                    resolve_python_import(source_path, &combined, &file_ids_by_path)
                 {
                     let symbol_match = top_level_symbols
                         .get(path.as_str())
@@ -640,7 +654,7 @@ fn resolve_bindings(
                             }
                             if dependency.target_file_id.is_none() {
                                 dependency.target_file_id = Some((*file_id).to_string());
-                                dependency.resolution = Resolution::Resolved;
+                                dependency.resolution = resolution;
                             }
                             continue;
                         }
@@ -824,89 +838,217 @@ fn extract_bridges(
         .collect()
 }
 
+/// Resolve a Python import to a file, and say how certain the match is.
+///
+/// Relative imports start at the importing file. Absolute imports are looked
+/// up from each directory that could be on Python's search path: the
+/// directories above the importing file that are not packages themselves,
+/// nearest first. Each one's `src` directory is tried too.
+///
+/// A file inside a package can also be run as a script, which puts its own
+/// directory on the path. That cannot be told from the source, so a match there
+/// is heuristic.
 fn resolve_python_import(
     current_path: &str,
     target: &str,
     known: &BTreeMap<&str, &str>,
-) -> Option<String> {
-    let current_dir: Vec<String> = parent_components(current_path);
-    let (base, module) = if let Some(stripped) = target.strip_prefix('.') {
-        let extra_levels = target
-            .chars()
-            .take_while(|character| *character == '.')
-            .count();
-        let rest = stripped.trim_start_matches('.');
-        let mut base = current_dir;
-        for _ in 1..extra_levels {
-            base.pop();
-        }
-        (base, rest)
-    } else {
-        (Vec::new(), target)
-    };
-
-    let relative = module.replace('.', "/");
-    let joined = if base.is_empty() {
-        relative.clone()
-    } else if relative.is_empty() {
-        base.join("/")
-    } else {
-        format!("{}/{}", base.join("/"), relative)
-    };
-
-    let mut candidates = Vec::new();
-    if relative.is_empty() {
-        candidates.push(format!("{joined}/__init__.py"));
-    } else {
-        candidates.push(format!("{joined}.py"));
-        candidates.push(format!("{joined}/__init__.py"));
-    }
-    if target.starts_with('.') {
-        return candidates
-            .into_iter()
-            .find(|candidate| known.contains_key(candidate.as_str()));
-    }
-
-    ["", "src", "lib", "app", "backend", "frontend"]
+) -> Option<(String, Resolution)> {
+    let current_dir = parent_components(current_path);
+    let find = |base: &[String], module: &str| {
+        let mut parts = base.to_vec();
+        parts.extend(
+            module
+                .split('.')
+                .filter(|part| !part.is_empty())
+                .map(str::to_string),
+        );
+        let joined = parts.join("/");
+        [
+            (!module.is_empty()).then(|| format!("{joined}.py")),
+            Some(format!("{joined}/__init__.py")),
+        ]
         .into_iter()
-        .flat_map(|root| {
-            let joined = if root.is_empty() {
-                joined.clone()
-            } else {
-                format!("{root}/{joined}")
-            };
-            [format!("{joined}.py"), format!("{joined}/__init__.py")]
-        })
-        .find(|candidate| known.contains_key(candidate.as_str()))
+        .flatten()
+        .find(|candidate| candidate != current_path && known.contains_key(candidate.as_str()))
+    };
+
+    let module = target.trim_start_matches('.');
+    let levels = target.len() - module.len();
+    if levels > 0 {
+        let base = current_dir.get(..(current_dir.len() + 1).checked_sub(levels)?)?;
+        return find(base, module).map(|path| (path, Resolution::Resolved));
+    }
+    if module.is_empty() {
+        return None;
+    }
+
+    let is_package = |directory: &[String]| {
+        known.contains_key(format!("{}/__init__.py", directory.join("/")).as_str())
+    };
+    let standard_library =
+        PYTHON_STANDARD_LIBRARY.contains(&module.split('.').next().unwrap_or(module));
+    let roots = (0..=current_dir.len())
+        .rev()
+        .map(|length| &current_dir[..length])
+        .filter(|directory| directory.is_empty() || !is_package(directory));
+    for (index, root) in roots.enumerate() {
+        // A standard module is only shadowed from the nearest root.
+        if index > 0 && standard_library {
+            break;
+        }
+        let layouts: &[&str] = if root.is_empty() {
+            &["", "src", "lib", "app", "backend", "frontend"]
+        } else {
+            &["", "src"]
+        };
+        for layout in layouts {
+            let mut base = root.to_vec();
+            if !layout.is_empty() {
+                base.push((*layout).to_string());
+            }
+            if let Some(path) = find(&base, module) {
+                return Some((path, Resolution::Resolved));
+            }
+        }
+    }
+    if standard_library {
+        return None;
+    }
+    find(&current_dir, module).map(|path| (path, Resolution::Heuristic))
 }
+
+/// Standard modules whose names are likely to be reused for a project's own
+/// files.
+const PYTHON_STANDARD_LIBRARY: &[&str] = &[
+    "abc",
+    "argparse",
+    "array",
+    "ast",
+    "asyncio",
+    "base64",
+    "calendar",
+    "cmd",
+    "code",
+    "codecs",
+    "collections",
+    "concurrent",
+    "configparser",
+    "contextlib",
+    "copy",
+    "csv",
+    "ctypes",
+    "dataclasses",
+    "datetime",
+    "decimal",
+    "difflib",
+    "dis",
+    "email",
+    "enum",
+    "errno",
+    "functools",
+    "getpass",
+    "glob",
+    "gzip",
+    "hashlib",
+    "heapq",
+    "hmac",
+    "html",
+    "http",
+    "importlib",
+    "inspect",
+    "io",
+    "ipaddress",
+    "itertools",
+    "json",
+    "keyword",
+    "locale",
+    "logging",
+    "math",
+    "multiprocessing",
+    "numbers",
+    "operator",
+    "os",
+    "parser",
+    "pathlib",
+    "pickle",
+    "platform",
+    "profile",
+    "queue",
+    "random",
+    "re",
+    "resource",
+    "sched",
+    "secrets",
+    "select",
+    "selectors",
+    "shutil",
+    "signal",
+    "site",
+    "socket",
+    "sqlite3",
+    "ssl",
+    "stat",
+    "statistics",
+    "string",
+    "struct",
+    "subprocess",
+    "symbol",
+    "sys",
+    "tempfile",
+    "test",
+    "textwrap",
+    "threading",
+    "time",
+    "token",
+    "tokenize",
+    "tomllib",
+    "trace",
+    "traceback",
+    "types",
+    "typing",
+    "unittest",
+    "urllib",
+    "uuid",
+    "venv",
+    "warnings",
+    "weakref",
+    "xml",
+    "zipfile",
+];
 
 fn resolve_typescript_import(
     current_path: &str,
     target: &str,
     known: &BTreeMap<&str, &str>,
+    configs: &typescript_paths::Configs,
 ) -> Option<String> {
-    if !target.starts_with('.') {
-        return None;
-    }
-    let base = parent_components(current_path);
-    let joined = normalize_join(&base, target);
+    let bases = if target.starts_with('.') {
+        vec![normalize_join(&parent_components(current_path), target)]
+    } else {
+        configs.candidates(current_path, target)
+    };
+    bases
+        .iter()
+        .find_map(|joined| typescript_module_file(joined, known))
+}
+
+/// The file a TypeScript module path names once extensions and `index` files
+/// are considered.
+fn typescript_module_file(joined: &str, known: &BTreeMap<&str, &str>) -> Option<String> {
     if joined.is_empty() {
         return None;
     }
     let mut candidates = Vec::new();
     if joined.ends_with(".ts") || joined.ends_with(".tsx") {
-        candidates.push(joined.clone());
+        candidates.push(joined.to_string());
     }
-    if joined.ends_with(".js") {
-        let stem = joined.trim_end_matches(".js");
+    if let Some(stem) = joined.strip_suffix(".js") {
         candidates.push(format!("{stem}.ts"));
         candidates.push(format!("{stem}.tsx"));
     }
-    candidates.push(format!("{joined}.ts"));
-    candidates.push(format!("{joined}.tsx"));
-    candidates.push(format!("{joined}.d.ts"));
-    candidates.push(format!("{joined}/index.ts"));
-    candidates.push(format!("{joined}/index.tsx"));
+    for suffix in [".ts", ".tsx", ".d.ts", "/index.ts", "/index.tsx"] {
+        candidates.push(format!("{joined}{suffix}"));
+    }
     candidates
         .into_iter()
         .find(|candidate| known.contains_key(candidate.as_str()))
@@ -1270,6 +1412,149 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec!["python"]
         );
+    }
+
+    /// Import targets by source file: `(target, resolved path, resolution)`.
+    fn imports_of(root: &Path, source: &str) -> Vec<(String, Option<String>, Resolution)> {
+        let snapshot = scan(root, &ScanConfig::default()).expect("scan").snapshot;
+        let paths: BTreeMap<_, _> = snapshot
+            .files
+            .iter()
+            .map(|file| (file.file_id.clone(), file.path.clone()))
+            .collect();
+        snapshot
+            .imports
+            .iter()
+            .filter(|dependency| paths[&dependency.source_file_id] == source)
+            .map(|dependency| {
+                let path = dependency
+                    .target_file_id
+                    .as_ref()
+                    .map(|id| paths[id].clone());
+                (dependency.target.clone(), path, dependency.resolution)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn resolves_absolute_python_imports_from_a_package_in_a_subfolder() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let root = temp.path();
+        for (path, text) in [
+            (
+                "sdk/python/pkg/__init__.py",
+                "from pkg.client import Client\n",
+            ),
+            (
+                "sdk/python/pkg/client.py",
+                "import types\nimport pkg.types\nfrom pkg import auth\nclass Client:\n    pass\n",
+            ),
+            ("sdk/python/pkg/auth.py", ""),
+            ("sdk/python/pkg/types.py", ""),
+            (
+                "sdk/python/tests/test_client.py",
+                "from pkg.client import Client\n",
+            ),
+            ("other/src/lib2/core.py", ""),
+            ("other/tests/test_core.py", "import lib2.core\n"),
+        ] {
+            write(&root.join(path), text);
+        }
+        let resolved = |target: &str, path: &str| {
+            (
+                target.to_string(),
+                Some(path.to_string()),
+                Resolution::Resolved,
+            )
+        };
+        for source in [
+            "sdk/python/pkg/__init__.py",
+            "sdk/python/tests/test_client.py",
+        ] {
+            assert_eq!(
+                imports_of(root, source),
+                [resolved("pkg.client", "sdk/python/pkg/client.py")]
+            );
+        }
+        assert_eq!(
+            imports_of(root, "sdk/python/pkg/client.py"),
+            [
+                // The standard module, not the package's own `types.py`.
+                ("types".to_string(), None, Resolution::Unresolved),
+                resolved("pkg.types", "sdk/python/pkg/types.py"),
+                resolved("pkg", "sdk/python/pkg/__init__.py"),
+            ]
+        );
+        assert_eq!(
+            imports_of(root, "other/tests/test_core.py"),
+            [resolved("lib2.core", "other/src/lib2/core.py")]
+        );
+    }
+
+    #[test]
+    fn python_sibling_imports_inside_a_package_are_heuristic() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let root = temp.path();
+        write(&root.join("svc/go/__init__.py"), "");
+        write(&root.join("svc/go/database.py"), "");
+        write(&root.join("svc/go/redis.py"), "import redis\n");
+        write(
+            &root.join("svc/go/worker.py"),
+            "from database import connect\n",
+        );
+        assert_eq!(
+            imports_of(root, "svc/go/worker.py"),
+            [(
+                "database".to_string(),
+                Some("svc/go/database.py".to_string()),
+                Resolution::Heuristic
+            )]
+        );
+        // A file never resolves to itself.
+        assert_eq!(
+            imports_of(root, "svc/go/redis.py"),
+            [("redis".to_string(), None, Resolution::Unresolved)]
+        );
+    }
+
+    #[test]
+    fn resolves_typescript_path_aliases_and_their_bindings() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let root = temp.path();
+        write(
+            &root.join("web/tsconfig.json"),
+            "{\n  // Next.js style\n  \"compilerOptions\": { \"paths\": { \"@/*\": [\"./src/*\"] } },\n}\n",
+        );
+        write(
+            &root.join("web/src/lib/api.ts"),
+            "export function load() {}\n",
+        );
+        write(
+            &root.join("web/src/ui/index.tsx"),
+            "export const Button = 1;\n",
+        );
+        write(
+            &root.join("web/src/app/page.tsx"),
+            "import { load } from '@/lib/api';\nimport { Button } from '@/ui';\nimport React from 'react';\nload();\n",
+        );
+        let found: Vec<_> = imports_of(root, "web/src/app/page.tsx")
+            .into_iter()
+            .map(|(_, path, _)| path)
+            .collect();
+        assert_eq!(
+            found,
+            [
+                Some("web/src/lib/api.ts".to_string()),
+                Some("web/src/ui/index.tsx".to_string()),
+                None
+            ]
+        );
+        let snapshot = scan(root, &ScanConfig::default()).expect("scan").snapshot;
+        assert!(snapshot
+            .references
+            .iter()
+            .any(|reference| reference.name == "load"
+                && reference.resolution == Resolution::Resolved));
     }
 
     #[test]

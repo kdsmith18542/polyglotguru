@@ -1751,6 +1751,9 @@ fn run_impact(args: ImpactArgs) -> Result<i32, CliError> {
                 entry.node.label
             );
         }
+        for warning in &report.warnings {
+            eprintln!("warning: {}", warning.message);
+        }
     }
     Ok(EXIT_OK)
 }

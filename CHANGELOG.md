@@ -101,6 +101,8 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
   such as `service.test..ts`, or on TypeScript imports with an empty path.
 - Deeply nested source no longer overflows the stack on Windows.
 - The review page and dashboard accept connections reliably on macOS.
+- `SOL-ARRAYS-001` recognises a length check that is part of a longer condition,
+  such as `a.length == 0 || a.length != b.length`.
 - HTTPS works for hosted AI providers and the PolyForge remote cache. Every
   `https://` request used to fail because no TLS library was connected.
 

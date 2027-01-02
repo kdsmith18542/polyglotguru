@@ -1658,196 +1658,196 @@
       "version": "0.9.12"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-ai@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-ai@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-ai",
-      "purl": "pkg:cargo/pcara-ai@0.1.0",
+      "purl": "pkg:cargo/pcara-ai@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-analyzers@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-analyzers@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-analyzers",
-      "purl": "pkg:cargo/pcara-analyzers@0.1.0",
+      "purl": "pkg:cargo/pcara-analyzers@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-bridges@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-bridges@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-bridges",
-      "purl": "pkg:cargo/pcara-bridges@0.1.0",
+      "purl": "pkg:cargo/pcara-bridges@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-cli@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-cli@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-cli",
-      "purl": "pkg:cargo/pcara-cli@0.1.0",
+      "purl": "pkg:cargo/pcara-cli@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-core@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-core@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-core",
-      "purl": "pkg:cargo/pcara-core@0.1.0",
+      "purl": "pkg:cargo/pcara-core@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-cryptosec@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-cryptosec@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-cryptosec",
-      "purl": "pkg:cargo/pcara-cryptosec@0.1.0",
+      "purl": "pkg:cargo/pcara-cryptosec@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-export@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-export@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-export",
-      "purl": "pkg:cargo/pcara-export@0.1.0",
+      "purl": "pkg:cargo/pcara-export@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-extension@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-extension@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-extension",
-      "purl": "pkg:cargo/pcara-extension@0.1.0",
+      "purl": "pkg:cargo/pcara-extension@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-graph@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-graph@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-graph",
-      "purl": "pkg:cargo/pcara-graph@0.1.0",
+      "purl": "pkg:cargo/pcara-graph@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-language@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-language@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-language",
-      "purl": "pkg:cargo/pcara-language@0.1.0",
+      "purl": "pkg:cargo/pcara-language@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-parser-ts@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-parser-ts@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-parser-ts",
-      "purl": "pkg:cargo/pcara-parser-ts@0.1.0",
+      "purl": "pkg:cargo/pcara-parser-ts@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-polyforge@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-polyforge@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-polyforge",
-      "purl": "pkg:cargo/pcara-polyforge@0.1.0",
+      "purl": "pkg:cargo/pcara-polyforge@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-project@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-project@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-project",
-      "purl": "pkg:cargo/pcara-project@0.1.0",
+      "purl": "pkg:cargo/pcara-project@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-rules@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-rules@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-rules",
-      "purl": "pkg:cargo/pcara-rules@0.1.0",
+      "purl": "pkg:cargo/pcara-rules@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-semantic@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-semantic@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-semantic",
-      "purl": "pkg:cargo/pcara-semantic@0.1.0",
+      "purl": "pkg:cargo/pcara-semantic@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
-      "bom-ref": "pkg:cargo/pcara-store@0.1.0",
+      "bom-ref": "pkg:cargo/pcara-store@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
         }
       ],
       "name": "pcara-store",
-      "purl": "pkg:cargo/pcara-store@0.1.0",
+      "purl": "pkg:cargo/pcara-store@0.1.1",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
       "bom-ref": "pkg:cargo/pem-rfc7468@1.0.0",
@@ -3196,7 +3196,7 @@
   ],
   "metadata": {
     "component": {
-      "bom-ref": "pcara-workspace@0.1.0",
+      "bom-ref": "pcara-workspace@0.1.1",
       "licenses": [
         {
           "expression": "Apache-2.0"
@@ -3204,15 +3204,15 @@
       ],
       "name": "pcara",
       "type": "application",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
-    "timestamp": "2027-01-01T00:00:00Z",
+    "timestamp": "2027-01-02T00:00:00Z",
     "tools": {
       "components": [
         {
           "name": "pcara-workspace",
           "type": "application",
-          "version": "0.1.0"
+          "version": "0.1.1"
         }
       ]
     }

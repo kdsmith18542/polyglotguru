@@ -1,6 +1,6 @@
 # Third-party dependency inventory
 
-Generated from `Cargo.lock` / `cargo metadata` on 2027-01-01. The PCARA
+Generated from `Cargo.lock` / `cargo metadata` on 2027-01-02. The PCARA
 workspace itself is licensed under Apache-2.0 (see `LICENSE`); the crates
 below retain their own licenses. Review this inventory before redistribution
 or public binary release; the machine-readable SBOM is `sbom.cdx.json`.
@@ -145,22 +145,22 @@ or public binary release; the machine-readable SBOM is `sbom.cdx.json`.
 | outref | 0.5.2 | MIT | https://github.com/Nugine/outref |
 | parking_lot | 0.12.5 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot |
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot |
-| pcara-ai | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-analyzers | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-bridges | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-cli | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-core | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-cryptosec | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-export | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-extension | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-graph | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-language | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-parser-ts | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-polyforge | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-project | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-rules | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-semantic | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
-| pcara-store | 0.1.0 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-ai | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-analyzers | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-bridges | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-cli | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-core | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-cryptosec | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-export | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-extension | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-graph | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-language | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-parser-ts | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-polyforge | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-project | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-rules | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-semantic | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
+| pcara-store | 0.1.1 | Apache-2.0 | https://github.com/kdsmith18542/polyglotguru |
 | pem-rfc7468 | 1.0.0 | Apache-2.0 OR MIT | https://github.com/RustCrypto/formats |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | https://github.com/servo/rust-url/ |
 | pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | https://github.com/taiki-e/pin-project-lite |

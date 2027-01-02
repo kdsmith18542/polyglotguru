@@ -30,18 +30,18 @@
           "symbol_id": "symbol:sha256:a24d15dbc86c0c2cba064305855ab79f6b603c18a8cd06377fbb6427e0a1d2ee"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "confirmed",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "info"
       }
     },
@@ -65,9 +65,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "NIST IR 8547 disallows them after 2035 and deprecates the weaker key sizes from 2030. Plan a move to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures and ML-KEM (FIPS 203) for key exchange, using hybrids with the current algorithm during the transition. Post-quantum signatures are far larger, so check block size, fees and on-chain verification before switching."
@@ -75,7 +75,7 @@
     "rule_id": "PQC-INV-001",
     "schema_version": "1.0.0",
     "severity": "informational",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "quantum-vulnerable-cryptography",
     "unknowns": []
@@ -111,18 +111,18 @@
           "symbol_id": "symbol:sha256:a24d15dbc86c0c2cba064305855ab79f6b603c18a8cd06377fbb6427e0a1d2ee"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "confirmed",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "info"
       }
     },
@@ -146,9 +146,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "NIST IR 8547 disallows them after 2035 and deprecates the weaker key sizes from 2030. Plan a move to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures and ML-KEM (FIPS 203) for key exchange, using hybrids with the current algorithm during the transition. Post-quantum signatures are far larger, so check block size, fees and on-chain verification before switching."
@@ -156,7 +156,7 @@
     "rule_id": "PQC-INV-001",
     "schema_version": "1.0.0",
     "severity": "informational",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "quantum-vulnerable-cryptography",
     "unknowns": []
@@ -192,18 +192,18 @@
           "symbol_id": "symbol:sha256:b55b230b16b268b525f0ebb8107fbceaf6e3bb2b8307cb9d24882d2526a10381"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "confirmed",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "info"
       }
     },
@@ -227,9 +227,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "NIST IR 8547 disallows them after 2035 and deprecates the weaker key sizes from 2030. Plan a move to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures and ML-KEM (FIPS 203) for key exchange, using hybrids with the current algorithm during the transition. Post-quantum signatures are far larger, so check block size, fees and on-chain verification before switching."
@@ -237,7 +237,7 @@
     "rule_id": "PQC-INV-001",
     "schema_version": "1.0.0",
     "severity": "informational",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "quantum-vulnerable-cryptography",
     "unknowns": []
@@ -273,18 +273,18 @@
           "symbol_id": "symbol:sha256:31eff9872db029f9b3faed0e1d5d4f5f2f35f544710cf38f0be9ab39428a8b76"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "confirmed",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "info"
       }
     },
@@ -308,9 +308,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "NIST IR 8547 disallows them after 2035 and deprecates the weaker key sizes from 2030. Plan a move to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures and ML-KEM (FIPS 203) for key exchange, using hybrids with the current algorithm during the transition. Post-quantum signatures are far larger, so check block size, fees and on-chain verification before switching."
@@ -318,7 +318,7 @@
     "rule_id": "PQC-INV-001",
     "schema_version": "1.0.0",
     "severity": "informational",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "quantum-vulnerable-cryptography",
     "unknowns": []
@@ -346,18 +346,18 @@
           "symbol_id": "symbol:sha256:31eff9872db029f9b3faed0e1d5d4f5f2f35f544710cf38f0be9ab39428a8b76"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "candidate",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "low"
       }
     },
@@ -381,9 +381,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "Either way one signature has a second valid encoding, which breaks replay protection keyed on signature bytes. Accept one encoding, reject s above secp256k1n / 2, and key replay protection on a nonce or the signed hash."
@@ -391,7 +391,7 @@
     "rule_id": "SOL-SIG-001",
     "schema_version": "1.0.0",
     "severity": "low",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "malleable-signature",
     "unknowns": []
@@ -428,18 +428,18 @@
           }
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "confirmed",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "info"
       }
     },
@@ -462,9 +462,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "NIST IR 8547 disallows them after 2035 and deprecates the weaker key sizes from 2030. Plan a move to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures and ML-KEM (FIPS 203) for key exchange, using hybrids with the current algorithm during the transition. Post-quantum signatures are far larger, so check block size, fees and on-chain verification before switching."
@@ -472,7 +472,7 @@
     "rule_id": "PQC-INV-001",
     "schema_version": "1.0.0",
     "severity": "informational",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "quantum-vulnerable-cryptography",
     "unknowns": []
@@ -509,18 +509,18 @@
           }
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "confirmed",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "info"
       }
     },
@@ -543,9 +543,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "NIST IR 8547 disallows them after 2035 and deprecates the weaker key sizes from 2030. Plan a move to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures and ML-KEM (FIPS 203) for key exchange, using hybrids with the current algorithm during the transition. Post-quantum signatures are far larger, so check block size, fees and on-chain verification before switching."
@@ -553,7 +553,7 @@
     "rule_id": "PQC-INV-001",
     "schema_version": "1.0.0",
     "severity": "informational",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "quantum-vulnerable-cryptography",
     "unknowns": []
@@ -589,18 +589,18 @@
           "symbol_id": "symbol:sha256:3f77427057c23f834ec01ed58eb0b395be7c8a6696a578a2a34b0b50964ff252"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "confirmed",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "info"
       }
     },
@@ -624,9 +624,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "NIST IR 8547 disallows them after 2035 and deprecates the weaker key sizes from 2030. Plan a move to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures and ML-KEM (FIPS 203) for key exchange, using hybrids with the current algorithm during the transition. Post-quantum signatures are far larger, so check block size, fees and on-chain verification before switching."
@@ -634,7 +634,7 @@
     "rule_id": "PQC-INV-001",
     "schema_version": "1.0.0",
     "severity": "informational",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "quantum-vulnerable-cryptography",
     "unknowns": []
@@ -662,18 +662,18 @@
           "symbol_id": "symbol:sha256:cc66497c233a76cf7b51c631dbeb894427975955fb75f3b76aa2d19efb0ab6b4"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "candidate",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "medium"
       }
     },
@@ -697,9 +697,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "Release builds wrap on overflow unless overflow-checks is enabled. Use checked_add, checked_sub or checked_mul and handle None, or saturating_* where clamping is correct."
@@ -707,7 +707,7 @@
     "rule_id": "RUST-ARITH-001",
     "schema_version": "1.0.0",
     "severity": "medium",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "unchecked-amount-arithmetic",
     "unknowns": []
@@ -735,18 +735,18 @@
           "symbol_id": "symbol:sha256:cc66497c233a76cf7b51c631dbeb894427975955fb75f3b76aa2d19efb0ab6b4"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "candidate",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "medium"
       }
     },
@@ -770,9 +770,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "Release builds wrap on overflow unless overflow-checks is enabled. Use checked_add, checked_sub or checked_mul and handle None, or saturating_* where clamping is correct."
@@ -780,7 +780,7 @@
     "rule_id": "RUST-ARITH-001",
     "schema_version": "1.0.0",
     "severity": "medium",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "unchecked-amount-arithmetic",
     "unknowns": []
@@ -808,18 +808,18 @@
           "symbol_id": "symbol:sha256:af1ee4502dff0ba2b26ff46e5b58534886bead8e5bf7160e107bf0ebb334d4f7"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "likely",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "medium"
       }
     },
@@ -843,9 +843,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "Nodes must compute identical results. Iterate a BTreeMap or a sorted Vec, use integer or fixed-point math, and take time and randomness from the block or the protocol, not the local machine."
@@ -853,7 +853,7 @@
     "rule_id": "RUST-NONDET-001",
     "schema_version": "1.0.0",
     "severity": "medium",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "nondeterminism-in-consensus-code",
     "unknowns": []
@@ -881,18 +881,18 @@
           "symbol_id": "symbol:sha256:6e41449913b8c5451822e90a33825874975c77ee0b9959a68b8b3123582c45f3"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "likely",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "medium"
       }
     },
@@ -916,9 +916,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "Nodes must compute identical results. Iterate a BTreeMap or a sorted Vec, use integer or fixed-point math, and take time and randomness from the block or the protocol, not the local machine."
@@ -926,7 +926,7 @@
     "rule_id": "RUST-NONDET-001",
     "schema_version": "1.0.0",
     "severity": "medium",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "nondeterminism-in-consensus-code",
     "unknowns": []
@@ -954,18 +954,18 @@
           "symbol_id": "symbol:sha256:0ac8cd389dd63bb9654aaef446db8017f71a79e9fc65e521d13be297d9fdb216"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "candidate",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "low"
       }
     },
@@ -989,9 +989,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "Nodes must compute identical results. Iterate a BTreeMap or a sorted Vec, use integer or fixed-point math, and take time and randomness from the block or the protocol, not the local machine."
@@ -999,7 +999,7 @@
     "rule_id": "RUST-NONDET-001",
     "schema_version": "1.0.0",
     "severity": "low",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "nondeterminism-in-consensus-code",
     "unknowns": []
@@ -1027,18 +1027,18 @@
           "symbol_id": "symbol:sha256:0ac8cd389dd63bb9654aaef446db8017f71a79e9fc65e521d13be297d9fdb216"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "candidate",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "low"
       }
     },
@@ -1062,9 +1062,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "Nodes must compute identical results. Iterate a BTreeMap or a sorted Vec, use integer or fixed-point math, and take time and randomness from the block or the protocol, not the local machine."
@@ -1072,7 +1072,7 @@
     "rule_id": "RUST-NONDET-001",
     "schema_version": "1.0.0",
     "severity": "low",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "nondeterminism-in-consensus-code",
     "unknowns": []
@@ -1101,18 +1101,18 @@
           "symbol_id": "symbol:sha256:5deb54b671cde449cec24d603f661498240ab4e722e8817b4041e17130a57575"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "likely",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "medium"
       }
     },
@@ -1136,9 +1136,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "A malformed message can panic the handler and, in a node, take the process down. Return an error instead: use ?, get(), or match on the result."
@@ -1146,7 +1146,7 @@
     "rule_id": "RUST-PANIC-001",
     "schema_version": "1.0.0",
     "severity": "medium",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "panic-on-untrusted-input",
     "unknowns": []
@@ -1175,18 +1175,18 @@
           "symbol_id": "symbol:sha256:5deb54b671cde449cec24d603f661498240ab4e722e8817b4041e17130a57575"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "likely",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "medium"
       }
     },
@@ -1210,9 +1210,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "A malformed message can panic the handler and, in a node, take the process down. Return an error instead: use ?, get(), or match on the result."
@@ -1220,7 +1220,7 @@
     "rule_id": "RUST-PANIC-001",
     "schema_version": "1.0.0",
     "severity": "medium",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "panic-on-untrusted-input",
     "unknowns": []
@@ -1249,18 +1249,18 @@
           "symbol_id": "symbol:sha256:44f59d527f28a4a7f578faf488329c3a85fbbe49fbad68acc484f827c3468c0c"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "likely",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "medium"
       }
     },
@@ -1284,9 +1284,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "A malformed message can panic the handler and, in a node, take the process down. Return an error instead: use ?, get(), or match on the result."
@@ -1294,7 +1294,7 @@
     "rule_id": "RUST-PANIC-001",
     "schema_version": "1.0.0",
     "severity": "medium",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "panic-on-untrusted-input",
     "unknowns": []
@@ -1330,18 +1330,18 @@
           "symbol_id": "symbol:sha256:f6e684f35755475f44110914967721fea72a3d9764090f42baedbc0e39fcc656"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "confirmed",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "info"
       }
     },
@@ -1365,9 +1365,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "NIST IR 8547 disallows them after 2035 and deprecates the weaker key sizes from 2030. Plan a move to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures and ML-KEM (FIPS 203) for key exchange, using hybrids with the current algorithm during the transition. Post-quantum signatures are far larger, so check block size, fees and on-chain verification before switching."
@@ -1375,7 +1375,7 @@
     "rule_id": "PQC-INV-001",
     "schema_version": "1.0.0",
     "severity": "informational",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "quantum-vulnerable-cryptography",
     "unknowns": []
@@ -1412,18 +1412,18 @@
           }
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "confirmed",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "info"
       }
     },
@@ -1446,9 +1446,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "NIST IR 8547 disallows them after 2035 and deprecates the weaker key sizes from 2030. Plan a move to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures and ML-KEM (FIPS 203) for key exchange, using hybrids with the current algorithm during the transition. Post-quantum signatures are far larger, so check block size, fees and on-chain verification before switching."
@@ -1456,7 +1456,7 @@
     "rule_id": "PQC-INV-001",
     "schema_version": "1.0.0",
     "severity": "informational",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "quantum-vulnerable-cryptography",
     "unknowns": []
@@ -1493,18 +1493,18 @@
           }
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "confirmed",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "info"
       }
     },
@@ -1527,9 +1527,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "NIST IR 8547 disallows them after 2035 and deprecates the weaker key sizes from 2030. Plan a move to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures and ML-KEM (FIPS 203) for key exchange, using hybrids with the current algorithm during the transition. Post-quantum signatures are far larger, so check block size, fees and on-chain verification before switching."
@@ -1537,7 +1537,7 @@
     "rule_id": "PQC-INV-001",
     "schema_version": "1.0.0",
     "severity": "informational",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "quantum-vulnerable-cryptography",
     "unknowns": []
@@ -1573,18 +1573,18 @@
           "symbol_id": "symbol:sha256:a69d88f74efee0f8320e73b6ea097f8cc1781e5ae5d86c9e547794c343f2d8e3"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "confirmed",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "info"
       }
     },
@@ -1608,9 +1608,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "NIST IR 8547 disallows them after 2035 and deprecates the weaker key sizes from 2030. Plan a move to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures and ML-KEM (FIPS 203) for key exchange, using hybrids with the current algorithm during the transition. Post-quantum signatures are far larger, so check block size, fees and on-chain verification before switching."
@@ -1618,7 +1618,7 @@
     "rule_id": "PQC-INV-001",
     "schema_version": "1.0.0",
     "severity": "informational",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "quantum-vulnerable-cryptography",
     "unknowns": []
@@ -1647,18 +1647,18 @@
           "symbol_id": "symbol:sha256:3852e3ed120318ca7f09f890eb3faa7a76069f2a143741b786f11b780906bad0"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "likely",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "high"
       }
     },
@@ -1682,9 +1682,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "Implement Debug by hand with the secret redacted, and zeroize the secret on drop (for example with the zeroize crate)."
@@ -1692,7 +1692,7 @@
     "rule_id": "RUST-SECRET-001",
     "schema_version": "1.0.0",
     "severity": "high",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "secret-type-derives-debug",
     "unknowns": []
@@ -1720,18 +1720,18 @@
           "symbol_id": "symbol:sha256:081aa81bc9182706c0ae633b87cded3b375cd1d3520820c40d0f19cec319c86c"
         },
         "producer": {
-          "engine_version": "0.1.0",
+          "engine_version": "0.1.1",
           "product": "pcara",
-          "version": "0.1.0"
+          "version": "0.1.1"
         },
         "tool": "pcara-rules",
-        "tool_version": "0.1.0"
+        "tool_version": "0.1.1"
       }
     ],
     "extensions": {
       "pcara": {
         "confidence_label": "confirmed",
-        "rules_version": "0.1.0",
+        "rules_version": "0.1.1",
         "severity_label": "info"
       }
     },
@@ -1755,9 +1755,9 @@
     ],
     "preconditions": [],
     "producer": {
-      "engine_version": "0.1.0",
+      "engine_version": "0.1.1",
       "product": "pcara",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "remediation": [
       "Each unsafe site needs a written safety argument and a reviewer. Keep them small and covered by tests or Miri."
@@ -1765,7 +1765,7 @@
     "rule_id": "RUST-UNSAFE-001",
     "schema_version": "1.0.0",
     "severity": "informational",
-    "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+    "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
     "status": "candidate",
     "title": "unsafe-code",
     "unknowns": []

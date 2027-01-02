@@ -1,6 +1,6 @@
 {
   "analysis": {
-    "engine_version": "0.1.0",
+    "engine_version": "0.1.1",
     "parser_versions": [
       {
         "grammar": "tree-sitter-python",
@@ -34,7 +34,7 @@
   },
   "artifacts": {
     "file_manifest_sha256": "144f5f3412f2695dc60d2aec1a3d850524d86ece4e33d25f132c16fd1383242c",
-    "graph_sha256": "sha256:da223eb25e768b0a679bded5a77cee4b3c1f097c5233113bd82b69c74d3ceddd"
+    "graph_sha256": "sha256:5140031b45010c42be174d457f816bc832c5db6ed9ee49800c35d3aab3a085cc"
   },
   "bridges": [],
   "created_at": "1970-01-01T00:00:00Z",
@@ -1132,9 +1132,9 @@
     "profile_id": "default"
   },
   "producer": {
-    "engine_version": "0.1.0",
+    "engine_version": "0.1.1",
     "product": "pcara",
-    "product_version": "0.1.0"
+    "product_version": "0.1.1"
   },
   "profile": "default",
   "references": [
@@ -1484,7 +1484,7 @@
     "vcs": "none"
   },
   "schema_version": "0.2.0",
-  "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+  "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
   "symbols": [
     {
       "evidence": {

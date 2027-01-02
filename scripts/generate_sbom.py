@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GENERATED_ON = "2027-01-01"
+GENERATED_ON = "2027-01-02"
 TIMESTAMP = f"{GENERATED_ON}T00:00:00Z"
 
 
@@ -68,6 +68,7 @@ def main() -> int:
         metadata["packages"],
         key=lambda package: (package["name"].lower(), package["name"], package["version"]),
     )
+    product_version = next(p["version"] for p in packages if p["name"] == "pcara-cli")
     components = []
     rows = []
     for package in packages:
@@ -95,11 +96,11 @@ def main() -> int:
         "components": components,
         "metadata": {
             "component": {
-                "bom-ref": "pcara-workspace@0.1.0",
+                "bom-ref": f"pcara-workspace@{product_version}",
                 "licenses": [{"expression": "Apache-2.0"}],
                 "name": "pcara",
                 "type": "application",
-                "version": "0.1.0",
+                "version": product_version,
             },
             "timestamp": TIMESTAMP,
             "tools": {
@@ -107,7 +108,7 @@ def main() -> int:
                     {
                         "name": "pcara-workspace",
                         "type": "application",
-                        "version": "0.1.0",
+                        "version": product_version,
                     }
                 ]
             },

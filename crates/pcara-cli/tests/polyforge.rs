@@ -209,7 +209,11 @@ fn cli_lock_verify_ci_and_errors() {
     assert!(text(&verify_text).contains("up to date"));
 
     let drifted_path = temp.path().join("Drifted.lock");
-    fs::write(&drifted_path, lock_text.replace("0.1.0", "0.0.0")).expect("write drift");
+    fs::write(
+        &drifted_path,
+        lock_text.replace(env!("CARGO_PKG_VERSION"), "0.0.0"),
+    )
+    .expect("write drift");
     let drift = run(&[
         "verify-lock".as_ref(),
         root.as_os_str(),
@@ -1422,7 +1426,11 @@ fn cli_task_ids_strict_reproducibility_and_explain_forms() {
 
     let lock_path = strict_root.join("Forge.lock");
     let lock_text = fs::read_to_string(&lock_path).expect("lock text");
-    fs::write(&lock_path, lock_text.replace("0.1.0", "0.0.0")).expect("drift lock");
+    fs::write(
+        &lock_path,
+        lock_text.replace(env!("CARGO_PKG_VERSION"), "0.0.0"),
+    )
+    .expect("drift lock");
     let strict_drift = run(&[
         "build".as_ref(),
         strict_root.as_os_str(),

@@ -5,6 +5,11 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-02
+
+More complete `pcara impact` results: more cross-language links and imports are
+found, and likely gaps are reported.
+
 ### Added
 
 - `pcara impact` warns when dependents may be missing: the changed file's

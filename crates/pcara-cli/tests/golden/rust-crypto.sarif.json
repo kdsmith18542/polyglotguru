@@ -32,7 +32,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "confirmed",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "info"
               }
             },
@@ -51,7 +51,7 @@
             "graph_entities": [],
             "impact": "Inventory of signature, key-exchange and proof-system algorithms that a quantum computer breaks (ECDSA, EdDSA, ECDH, X25519, RSA, BLS, pairing and discrete-log proofs).",
             "severity": "informational",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "quantum-vulnerable-cryptography"
           },
@@ -86,7 +86,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "confirmed",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "info"
               }
             },
@@ -105,7 +105,7 @@
             "graph_entities": [],
             "impact": "Inventory of signature, key-exchange and proof-system algorithms that a quantum computer breaks (ECDSA, EdDSA, ECDH, X25519, RSA, BLS, pairing and discrete-log proofs).",
             "severity": "informational",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "quantum-vulnerable-cryptography"
           },
@@ -140,7 +140,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "confirmed",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "info"
               }
             },
@@ -159,7 +159,7 @@
             "graph_entities": [],
             "impact": "Inventory of signature, key-exchange and proof-system algorithms that a quantum computer breaks (ECDSA, EdDSA, ECDH, X25519, RSA, BLS, pairing and discrete-log proofs).",
             "severity": "informational",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "quantum-vulnerable-cryptography"
           },
@@ -194,7 +194,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "confirmed",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "info"
               }
             },
@@ -213,7 +213,7 @@
             "graph_entities": [],
             "impact": "Inventory of signature, key-exchange and proof-system algorithms that a quantum computer breaks (ECDSA, EdDSA, ECDH, X25519, RSA, BLS, pairing and discrete-log proofs).",
             "severity": "informational",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "quantum-vulnerable-cryptography"
           },
@@ -248,7 +248,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "candidate",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "low"
               }
             },
@@ -259,7 +259,7 @@
             "graph_entities": [],
             "impact": "A signature accepted in both the 64-byte compact and the 65-byte form, or ecrecover called with no bound on s.",
             "severity": "low",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "malleable-signature"
           },
@@ -294,7 +294,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "confirmed",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "info"
               }
             },
@@ -315,7 +315,7 @@
             "graph_entities": [],
             "impact": "Inventory of signature, key-exchange and proof-system algorithms that a quantum computer breaks (ECDSA, EdDSA, ECDH, X25519, RSA, BLS, pairing and discrete-log proofs).",
             "severity": "informational",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "quantum-vulnerable-cryptography"
           },
@@ -350,7 +350,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "confirmed",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "info"
               }
             },
@@ -371,7 +371,7 @@
             "graph_entities": [],
             "impact": "Inventory of signature, key-exchange and proof-system algorithms that a quantum computer breaks (ECDSA, EdDSA, ECDH, X25519, RSA, BLS, pairing and discrete-log proofs).",
             "severity": "informational",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "quantum-vulnerable-cryptography"
           },
@@ -406,7 +406,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "confirmed",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "info"
               }
             },
@@ -425,7 +425,7 @@
             "graph_entities": [],
             "impact": "Inventory of signature, key-exchange and proof-system algorithms that a quantum computer breaks (ECDSA, EdDSA, ECDH, X25519, RSA, BLS, pairing and discrete-log proofs).",
             "severity": "informational",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "quantum-vulnerable-cryptography"
           },
@@ -460,7 +460,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "candidate",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "medium"
               }
             },
@@ -471,7 +471,7 @@
             "graph_entities": [],
             "impact": "Plain +, - or * on a value named like an amount, balance, fee or supply.",
             "severity": "medium",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "unchecked-amount-arithmetic"
           },
@@ -506,7 +506,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "candidate",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "medium"
               }
             },
@@ -517,7 +517,7 @@
             "graph_entities": [],
             "impact": "Plain +, - or * on a value named like an amount, balance, fee or supply.",
             "severity": "medium",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "unchecked-amount-arithmetic"
           },
@@ -552,7 +552,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "likely",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "medium"
               }
             },
@@ -563,7 +563,7 @@
             "graph_entities": [],
             "impact": "Hash-map iteration, floating point, wall-clock time or randomness in a file on a consensus, state or ledger path.",
             "severity": "medium",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "nondeterminism-in-consensus-code"
           },
@@ -598,7 +598,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "likely",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "medium"
               }
             },
@@ -609,7 +609,7 @@
             "graph_entities": [],
             "impact": "Hash-map iteration, floating point, wall-clock time or randomness in a file on a consensus, state or ledger path.",
             "severity": "medium",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "nondeterminism-in-consensus-code"
           },
@@ -644,7 +644,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "candidate",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "low"
               }
             },
@@ -655,7 +655,7 @@
             "graph_entities": [],
             "impact": "Hash-map iteration, floating point, wall-clock time or randomness in a file on a consensus, state or ledger path.",
             "severity": "low",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "nondeterminism-in-consensus-code"
           },
@@ -690,7 +690,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "candidate",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "low"
               }
             },
@@ -701,7 +701,7 @@
             "graph_entities": [],
             "impact": "Hash-map iteration, floating point, wall-clock time or randomness in a file on a consensus, state or ledger path.",
             "severity": "low",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "nondeterminism-in-consensus-code"
           },
@@ -736,7 +736,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "likely",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "medium"
               }
             },
@@ -748,7 +748,7 @@
             "graph_entities": [],
             "impact": "unwrap, expect or indexing on a value that comes from a parameter carrying external input (bytes, a message, a request).",
             "severity": "medium",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "panic-on-untrusted-input"
           },
@@ -783,7 +783,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "likely",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "medium"
               }
             },
@@ -795,7 +795,7 @@
             "graph_entities": [],
             "impact": "unwrap, expect or indexing on a value that comes from a parameter carrying external input (bytes, a message, a request).",
             "severity": "medium",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "panic-on-untrusted-input"
           },
@@ -830,7 +830,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "likely",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "medium"
               }
             },
@@ -842,7 +842,7 @@
             "graph_entities": [],
             "impact": "unwrap, expect or indexing on a value that comes from a parameter carrying external input (bytes, a message, a request).",
             "severity": "medium",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "panic-on-untrusted-input"
           },
@@ -877,7 +877,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "confirmed",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "info"
               }
             },
@@ -896,7 +896,7 @@
             "graph_entities": [],
             "impact": "Inventory of signature, key-exchange and proof-system algorithms that a quantum computer breaks (ECDSA, EdDSA, ECDH, X25519, RSA, BLS, pairing and discrete-log proofs).",
             "severity": "informational",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "quantum-vulnerable-cryptography"
           },
@@ -931,7 +931,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "confirmed",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "info"
               }
             },
@@ -952,7 +952,7 @@
             "graph_entities": [],
             "impact": "Inventory of signature, key-exchange and proof-system algorithms that a quantum computer breaks (ECDSA, EdDSA, ECDH, X25519, RSA, BLS, pairing and discrete-log proofs).",
             "severity": "informational",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "quantum-vulnerable-cryptography"
           },
@@ -987,7 +987,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "confirmed",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "info"
               }
             },
@@ -1008,7 +1008,7 @@
             "graph_entities": [],
             "impact": "Inventory of signature, key-exchange and proof-system algorithms that a quantum computer breaks (ECDSA, EdDSA, ECDH, X25519, RSA, BLS, pairing and discrete-log proofs).",
             "severity": "informational",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "quantum-vulnerable-cryptography"
           },
@@ -1043,7 +1043,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "confirmed",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "info"
               }
             },
@@ -1062,7 +1062,7 @@
             "graph_entities": [],
             "impact": "Inventory of signature, key-exchange and proof-system algorithms that a quantum computer breaks (ECDSA, EdDSA, ECDH, X25519, RSA, BLS, pairing and discrete-log proofs).",
             "severity": "informational",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "quantum-vulnerable-cryptography"
           },
@@ -1097,7 +1097,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "likely",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "high"
               }
             },
@@ -1109,7 +1109,7 @@
             "graph_entities": [],
             "impact": "A type that holds key material derives Debug, so {:?} and log lines print the secret.",
             "severity": "high",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "secret-type-derives-debug"
           },
@@ -1144,7 +1144,7 @@
             "extensions": {
               "pcara": {
                 "confidence_label": "confirmed",
-                "rules_version": "0.1.0",
+                "rules_version": "0.1.1",
                 "severity_label": "info"
               }
             },
@@ -1155,7 +1155,7 @@
             "graph_entities": [],
             "impact": "Inventory of unsafe blocks, functions, impls and traits.",
             "severity": "informational",
-            "snapshot_id": "pcara:sha256:ea415dee37b4c723e1d1a20eaa03d8485628e716bf46ffe9de9ac7d12342a4c6",
+            "snapshot_id": "pcara:sha256:772cde3960aa4fcc733aa124502dc9c0bddcd6e387eef4835fc5b577d489e9c1",
             "status": "candidate",
             "title": "unsafe-code"
           },
@@ -1301,7 +1301,7 @@
               }
             }
           ],
-          "version": "0.1.0"
+          "version": "0.1.1"
         }
       }
     }

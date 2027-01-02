@@ -1,6 +1,6 @@
 {
   "analysis": {
-    "engine_version": "0.1.0",
+    "engine_version": "0.1.1",
     "parser_versions": [
       {
         "grammar": "tree-sitter-rust",
@@ -13,7 +13,7 @@
   },
   "artifacts": {
     "file_manifest_sha256": "ac50f92f66e34cd5245983f75d195eac891dd00e561eb841147f4019282c3989",
-    "graph_sha256": "sha256:6aa6151173c227128a8de0d593a874de129d87fa7a6e16bf629b0d0e79794c39"
+    "graph_sha256": "sha256:da320b4f7fa5815946f2d3e5703e0c76a755a9402dde65461d298d47ff5cbb62"
   },
   "bridges": [],
   "created_at": "1970-01-01T00:00:00Z",
@@ -765,9 +765,9 @@
     "profile_id": "default"
   },
   "producer": {
-    "engine_version": "0.1.0",
+    "engine_version": "0.1.1",
     "product": "pcara",
-    "product_version": "0.1.0"
+    "product_version": "0.1.1"
   },
   "profile": "default",
   "references": [
@@ -1264,7 +1264,7 @@
     "vcs": "none"
   },
   "schema_version": "0.2.0",
-  "snapshot_id": "pcara:sha256:7ced7e8bed3eddf6d0a32f6812219152bc5452eb76299cf31db0d442885dc48f",
+  "snapshot_id": "pcara:sha256:0daa94b59e882c7527543f17c8ac8f0a65a399b42c61e4f169bbf226ca5baf1c",
   "symbols": [
     {
       "evidence": {

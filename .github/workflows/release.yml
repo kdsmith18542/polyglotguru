@@ -146,6 +146,8 @@ jobs:
             fail "The tag $TAG already exists."
           fi
 
+          python3 scripts/generate_sbom.py --check || fail "The dependency lists do not match Cargo.lock. Run scripts/generate_sbom.py."
+
           mkdir -p release
           cp dist/SHA256SUMS release/SHA256SUMS
           python3 - "$version" > release/changelog-section.md <<'PY'
@@ -156,6 +158,11 @@ jobs:
           version = sys.argv[1]
           lines = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8").splitlines()
           pattern = re.compile(r"^##\s+\[?" + re.escape(version) + r"\]?(?:\s|$)")
+          unreleased = next((i for i, line in enumerate(lines) if re.match(r"^##\s+\[?Unreleased\b", line, re.I)), None)
+          if unreleased is not None:
+              after = next((j for j in range(unreleased + 1, len(lines)) if lines[j].startswith("## ")), len(lines))
+              if any(line.strip() for line in lines[unreleased + 1 : after]):
+                  raise SystemExit(f"CHANGELOG.md still lists unreleased changes. Move them into the {version} section.")
           start = next((i for i, line in enumerate(lines) if pattern.match(line)), None)
           if start is None:
               raise SystemExit(f"CHANGELOG.md has no section for {version}")
@@ -174,7 +181,7 @@ jobs:
             echo
             cat release/changelog-section.md
             echo
-            echo "Releases are signed offline; see \`docs/RELEASE-SIGNING.md\`."
+            echo "If SHA256SUMS.sig.json is attached, this release is signed. To verify it, see [RELEASE-SIGNING.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/docs/RELEASE-SIGNING.md)."
           } > release/notes.md
           cat release/notes.md >> "$GITHUB_STEP_SUMMARY"
 

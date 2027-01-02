@@ -3,12 +3,17 @@
 Notable changes to the PCARA engine and the legacy v1 application. Schema
 versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
 
-## [Unreleased]
+## [0.1.0] - 2027-01-01
+
+The first release. Entries under Changed and Fixed compare it with earlier builds
+from source.
 
 ### Added
 
 **Engine**
 
+- Python and TypeScript/TSX parsing with snapshot and graph exports, and
+  `pcara scan`, `languages`, `validate` and `doctor`.
 - Rust and Solidity parsing, with imports resolved across files and Cargo
   workspace crates. Cargo packages and their dependencies are part of the
   snapshot.
@@ -84,7 +89,7 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
 ### Changed
 
 - Snapshot and graph schema is now `0.2.0`. See the
-  [migration guide](docs/SNAPSHOT-0.2-MIGRATION.md).
+  [migration guide](https://github.com/kdsmith18542/polyglotguru/blob/main/docs/SNAPSHOT-0.2-MIGRATION.md).
 - `cryptosec-audit` is now `1.2.0`, `cryptosec-bundle` `1.1.0` and
   `cryptosec-test-results` `1.1.0`. Documents in earlier versions stay valid,
   but earlier builds of `pcara` reject new bundles.
@@ -115,6 +120,8 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
 
 ### Legacy v1
 
+- The v1 application starts only with the `legacy` Compose profile, no longer
+  mounts the Docker socket, and requires a strong `JWT_SECRET`.
 - Analyzers no longer run build tools from cloned repositories.
 - Clones are limited to HTTPS addresses on an allow list, with size and time
   limits.
@@ -124,10 +131,3 @@ versions follow [ADR-0006](docs/adr/ADR-0006-output-schemas.md).
 - The AI question endpoint is disabled.
 - The frontend no longer shows sample data, and reports unknown values as
   unknown.
-
-## [0.1.0] - 2026-12-05
-
-- Python and TypeScript/TSX parsing with snapshot and graph exports.
-- `pcara scan`, `languages`, `validate` and `doctor`.
-- The v1 application starts only with the `legacy` Compose profile, no longer
-  mounts the Docker socket, and requires a strong `JWT_SECRET`.

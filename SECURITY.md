@@ -46,7 +46,7 @@ certifies that code is secure.
 
 - The ML-DSA-65 implementation (`fips204`) has not had a third-party audit.
   Hybrid signatures also require a valid Ed25519 signature.
-- No release signing key has been published, so release archives would carry
+- No release signing key has been published, so release archives carry
   checksums only. See [docs/RELEASE-SIGNING.md](docs/RELEASE-SIGNING.md).
 - On Windows, key files inherit the permissions of their folder.
 

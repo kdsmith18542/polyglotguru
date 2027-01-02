@@ -184,8 +184,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Pinned: the build system's glibc sets the oldest Linux that can run it.
           - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
+            os: ubuntu-24.04
             ext: ""
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm

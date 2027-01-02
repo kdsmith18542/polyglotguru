@@ -6,7 +6,7 @@ ML-DSA-65: both halves must verify, so it holds if either algorithm is broken,
 including by a quantum computer. [ADR-0030](adr/ADR-0030-post-quantum-release-signing.md)
 has the format.
 
-> **No release and no release key have been published yet.** Until a key is
+> **No release key has been published yet.** Until a key is
 > listed in [`release-keys/trusted.txt`](../release-keys/trusted.txt), a release
 > carries checksums only.
 
